@@ -1,5 +1,7 @@
+import type { RollPoints } from "../types/types";
+
 type NumToString = {
-  [key: number]: string;
+  [key: number]: keyof RollPoints;
 };
 
 type StringToNum = {

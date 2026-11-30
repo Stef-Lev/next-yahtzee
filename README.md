@@ -2,21 +2,20 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 ## Getting Started
 
-First, run the development server:
+Use Node.js 20.9 or newer. Install dependencies and run the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3007](http://localhost:3007) with your browser to see the result.
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+The game uses the App Router: edit `app/page.tsx` to modify the page and `app/layout.tsx` for the shared layout.
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+The example endpoint is available at [http://localhost:3007/api/hello](http://localhost:3007/api/hello) and implemented in `app/api/hello/route.ts`.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+`pages/api/socket.ts` remains a Pages API route because it attaches Socket.IO to the Node.js HTTP server, which App Router route handlers do not expose. Run the app with a persistent Node.js server for Socket.IO; serverless deployments such as Vercel functions do not support this setup.
 
 ## Learn More
 
