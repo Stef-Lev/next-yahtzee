@@ -11,11 +11,27 @@ npm run dev
 
 Open [http://localhost:3007](http://localhost:3007) with your browser to see the result.
 
-The game uses the App Router: edit `app/page.tsx` to modify the page and `app/layout.tsx` for the shared layout.
+The landing page is at `/`, single-player is at `/single`, and multiplayer is at `/multi`.
 
-The example endpoint is available at [http://localhost:3007/api/hello](http://localhost:3007/api/hello) and implemented in `app/api/hello/route.ts`.
+## Playing
 
-`pages/api/socket.ts` remains a Pages API route because it attaches Socket.IO to the Node.js HTTP server, which App Router route handlers do not expose. Run the app with a persistent Node.js server for Socket.IO; serverless deployments such as Vercel functions do not support this setup.
+Play 13 turns, one for each scorecard category. On each turn, roll up to three times, selecting dice to hold between rolls. Choose an available scorecard category after any roll; choosing a category that does not match records zero. Filled categories cannot be reused.
+
+Starting a new solo game asks for confirmation if the current game is unfinished and has begun.
+
+Rolling five matching dice triggers a brief Yahtzee celebration without blocking play.
+
+Scoring 63 or more in the upper section earns a 35-point bonus. After scoring 50 in Yahtzee, each additional Yahtzee earns 100 points. Additional Yahtzees follow the joker rule: score the matching upper category if open, otherwise choose an open lower category (with fixed scores for full house and straights), or an open upper category if the lower section is full. If the Yahtzee box contains zero, joker placement still applies but there is no 100-point bonus.
+
+Run `npm test` for the scoring and turn-rule tests, and `npm run lint` for linting. Components keep their styles in adjacent CSS Modules.
+
+## Multiplayer
+
+Choose **Play with a friend**, enter a nickname, and share the invite link with one friend. The second player enters their own nickname; no account is required. Players take turns with separate scorecards, and the game pauses if either player disconnects. Refreshing or returning to the room in the same browser tab restores that player's seat. A finished game shows the winner or a tie.
+
+The invite link grants access to the open seat, so share it only with the intended player. Player seat credentials are kept in the browser tab's session storage; closing the tab can prevent rejoining that seat. Rooms are stored in server memory, are lost on server restart, and expire 24 hours after both players disconnect.
+
+Multiplayer requires a single persistent Node.js server and a proxy that supports WebSockets. Both players must be able to reach the same server: `localhost` links work only on the same computer, so use a publicly reachable HTTPS deployment to play over the internet. `pages/api/socket.ts` attaches Socket.IO to the Node.js HTTP server; serverless deployments such as Vercel functions and multiple independent server instances do not support this in-memory setup.
 
 ## Learn More
 
@@ -25,9 +41,3 @@ To learn more about Next.js, take a look at the following resources:
 - [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
