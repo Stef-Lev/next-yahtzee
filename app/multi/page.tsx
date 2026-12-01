@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
 import GameBoard from "../../components/GameBoard/GameBoard";
+import RematchDialog from "../../components/RematchDialog/RematchDialog";
 import type { Credentials, PlayerIndex, RoomAction, RoomState } from "../../utils/multiplayer";
 import type { ClientEvents, ServerEvents } from "../../utils/socket-events";
 import { totals } from "../../utils/yahtzee";
@@ -187,6 +188,9 @@ export default function Multiplayer() {
   const activePlayer = room.players[room.currentPlayer];
   const ownPlayer = room.players[credentials.player];
   const viewedPlayer = room.players[scoreView] ?? ownPlayer;
+  const otherPlayer = room.players[credentials.player === 0 ? 1 : 0];
+  const ownRematchSuggested = room.rematchSuggestions[credentials.player];
+  const otherRematchSuggested = room.rematchSuggestions[credentials.player === 0 ? 1 : 0];
   const ready = connected && sessionReady && room.players.length === 2 && room.players.every((player) => player.connected);
   const canPlay = ready && !room.finished && room.currentPlayer === credentials.player;
   const invite = `${origin}/multi?room=${room.id}`;
@@ -246,6 +250,16 @@ export default function Multiplayer() {
             <button type="button" onClick={copyInvite}>{copied ? "Copied" : "Copy"}</button>
           </div>
         </div>
+        {room.finished && (
+          <RematchDialog
+            finished={room.finished}
+            ownSuggested={ownRematchSuggested}
+            otherSuggested={otherRematchSuggested}
+            otherPlayerName={otherPlayer.name}
+            disabled={!connected || !sessionReady}
+            onSuggest={() => act({ type: "rematch" })}
+          />
+        )}
         {error && <p className={styles.roomError} role="alert">{error}</p>}
       </div>
     </GameBoard>

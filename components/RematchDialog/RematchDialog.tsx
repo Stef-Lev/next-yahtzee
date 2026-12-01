@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import Dialog from "../Dialog/Dialog";
+import styles from "./RematchDialog.module.css";
+
+type Props = {
+  finished: boolean;
+  ownSuggested: boolean;
+  otherSuggested: boolean;
+  otherPlayerName: string;
+  disabled: boolean;
+  onSuggest: () => void;
+};
+
+export default function RematchDialog({
+  finished,
+  ownSuggested,
+  otherSuggested,
+  otherPlayerName,
+  disabled,
+  onSuggest,
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const actionLabel = otherSuggested ? "Accept rematch" : "Suggest rematch";
+
+  return (
+    <div className={styles.rematch}>
+      <p className={styles.message} aria-live="polite">
+        {ownSuggested
+          ? `Rematch suggested. Waiting for ${otherPlayerName}…`
+          : otherSuggested
+            ? `${otherPlayerName} suggested a rematch.`
+            : "Want to play again?"}
+      </p>
+      <button
+        className={styles.trigger}
+        type="button"
+        onClick={() => setOpen(true)}
+        disabled={disabled || ownSuggested}
+      >
+        {ownSuggested ? "Suggestion sent" : actionLabel}
+      </button>
+      <Dialog
+        open={open && finished}
+        title={otherSuggested ? "Accept the rematch?" : "Suggest a rematch?"}
+        description={otherSuggested
+          ? `${otherPlayerName} is ready for another game. Accept to start a new one.`
+          : `Send ${otherPlayerName} a rematch suggestion. A new game starts when they accept.`}
+        onClose={() => setOpen(false)}
+        actions={
+          <>
+            <button type="button" onClick={() => setOpen(false)}>Not now</button>
+            <button type="button" data-variant="primary" onClick={() => {
+              onSuggest();
+              setOpen(false);
+            }}>{actionLabel}</button>
+          </>
+        }
+      />
+    </div>
+  );
+}

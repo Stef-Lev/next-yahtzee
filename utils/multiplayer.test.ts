@@ -54,7 +54,8 @@ test("reconnect restores a seat, rejects stale sockets, and expires empty rooms"
 test("completes both scorecards before declaring the game finished", () => {
   const rooms = new RoomStore();
   const host = rooms.create("Alice", "a");
-  rooms.join(host.roomId, "Bob", undefined, "b");
+  const guest = rooms.join(host.roomId, "Bob", undefined, "b");
+  assert.throws(() => rooms.act(host.roomId, 0, "a", { type: "rematch" }), /game ends/);
   for (let turn = 0; turn < 26; turn++) {
     const player = turn % 2 === 0 ? 0 : 1;
     const socket = player === 0 ? "a" : "b";
@@ -65,5 +66,17 @@ test("completes both scorecards before declaring the game finished", () => {
     const next = rooms.act(host.roomId, player, socket, { type: "score", category });
     assert.equal(next.finished, turn === 25);
   }
+  const suggestion = rooms.act(host.roomId, 0, "a", { type: "rematch" });
+  assert.equal(suggestion.finished, true);
+  assert.deepEqual(suggestion.rematchSuggestions, [true, false]);
+  rooms.disconnect(host.roomId, 1, "b");
+  assert.deepEqual(rooms.act(host.roomId, 0, "a", { type: "rematch" }).rematchSuggestions, [true, false]);
+  rooms.join(host.roomId, undefined, guest.token, "b-new");
   assert.throws(() => rooms.act(host.roomId, 0, "a", { type: "roll" }), /ended/);
+  const rematch = rooms.act(host.roomId, 1, "b-new", { type: "rematch" });
+  assert.equal(rematch.finished, false);
+  assert.equal(rematch.currentPlayer, 0);
+  assert.deepEqual(rematch.rematchSuggestions, [false, false]);
+  assert.ok(rematch.players.every((player) => categories.every((category) => player.game.scores[category] === null)));
+  assert.equal(rooms.act(host.roomId, 0, "a", { type: "roll" }).players[0].game.rollsLeft, 2);
 });

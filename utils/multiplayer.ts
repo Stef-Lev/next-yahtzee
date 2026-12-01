@@ -19,15 +19,23 @@ export type RoomState = {
   players: RoomPlayer[];
   currentPlayer: PlayerIndex;
   finished: boolean;
+  rematchSuggestions: [boolean, boolean];
 };
 export type Credentials = { roomId: string; token: string; player: PlayerIndex };
 export type RoomAction =
   | { type: "roll" }
   | { type: "hold"; id: number }
-  | { type: "score"; category: Category };
+  | { type: "score"; category: Category }
+  | { type: "rematch" };
 
 type Seat = RoomPlayer & { token: string; socketId: string | null };
-type Room = { id: string; seats: Seat[]; currentPlayer: PlayerIndex; lastEmptyAt: number | null };
+type Room = {
+  id: string;
+  seats: Seat[];
+  currentPlayer: PlayerIndex;
+  rematchSuggestions: [boolean, boolean];
+  lastEmptyAt: number | null;
+};
 const faces: Face[] = [1, 2, 3, 4, 5, 6];
 const expiryMs = 24 * 60 * 60 * 1000;
 
@@ -49,6 +57,7 @@ export class RoomStore {
       id: randomBytes(16).toString("hex"),
       seats: [{ name: playerName, game: newGame(), connected: true, token: randomBytes(24).toString("hex"), socketId }],
       currentPlayer: 0,
+      rematchSuggestions: [false, false],
       lastEmptyAt: null,
     };
     this.rooms.set(room.id, room);
@@ -88,12 +97,25 @@ export class RoomStore {
       players: room.seats.map(({ name, game, connected }) => ({ name, game, connected })),
       currentPlayer: room.currentPlayer,
       finished: room.seats.length === 2 && room.seats.every((seat) => isGameOver(seat.game)),
+      rematchSuggestions: [...room.rematchSuggestions],
     };
   }
 
   act(id: string, player: PlayerIndex, socketId: string, action: unknown): RoomState {
     const room = this.rooms.get(id);
     if (!room || room.seats[player]?.socketId !== socketId) throw new RoomError("Your player session is no longer active.");
+    if (action && typeof action === "object" && "type" in action && action.type === "rematch") {
+      if (room.seats.length !== 2 || !room.seats.every((seat) => isGameOver(seat.game))) {
+        throw new RoomError("A rematch can only be suggested after the game ends.");
+      }
+      room.rematchSuggestions[player] = true;
+      if (room.rematchSuggestions.every(Boolean)) {
+        for (const seat of room.seats) seat.game = newGame();
+        room.currentPlayer = 0;
+        room.rematchSuggestions = [false, false];
+      }
+      return this.state(id);
+    }
     if (room.seats.length !== 2 || room.seats.some((seat) => !seat.connected)) {
       throw new RoomError("Both players must be connected to play.");
     }
