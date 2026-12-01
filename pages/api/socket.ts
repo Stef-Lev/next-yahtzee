@@ -2,30 +2,81 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import type { Server as HttpServer } from "node:http";
 import type { Socket } from "node:net";
 import { Server } from "socket.io";
-import type { Dice } from "../../types/types";
+import { RoomError, RoomStore, type Credentials } from "../../utils/multiplayer";
+import type { ClientEvents, Result, ServerEvents } from "../../utils/socket-events";
 
-export default function socketHandler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  const socket = res.socket as (Socket & { server: HttpServer & { io?: Server } }) | null;
+type SocketServer = Server<ClientEvents, ServerEvents, Record<string, never>, { credentials?: Credentials }>;
+
+export default function socketHandler(_req: NextApiRequest, res: NextApiResponse) {
+  const socket = res.socket as (Socket & { server: HttpServer & { io?: SocketServer } }) | null;
   if (!socket) {
     res.status(500).end("Socket server is unavailable");
     return;
   }
-  if (socket.server.io) {
-    console.log("Socket is already running");
-  } else {
-    console.log("Socket is initializing");
-    const io = new Server(socket.server);
+  if (!socket.server.io) {
+    const io: SocketServer = new Server(socket.server, { maxHttpBufferSize: 10_000 });
+    const rooms = new RoomStore();
     socket.server.io = io;
+    setInterval(() => rooms.prune(), 60 * 60 * 1000).unref();
 
-    io.on("connection", (socket) => {
-      socket.on("receiveRoll", (msg: Dice) => {
-        socket.emit(
-          "sendRoll",
-          "Your dice roll is " + msg.map((item) => item.roll)
-        );
+    const failure = <T,>(error: unknown): Result<T> => {
+      if (error instanceof RoomError) return { ok: false, error: error.message };
+      console.error("Multiplayer server error", error);
+      return { ok: false, error: "The server could not complete that request." };
+    };
+
+    io.on("connection", (client) => {
+      client.on("room:create", async (input, reply) => {
+        if (typeof reply !== "function") return;
+        try {
+          if (client.data.credentials) throw new RoomError("You are already in a room.");
+          const credentials = rooms.create(input?.name, client.id);
+          client.data.credentials = credentials;
+          await client.join(credentials.roomId);
+          reply({ ok: true, value: credentials });
+          io.to(credentials.roomId).emit("room:state", rooms.state(credentials.roomId));
+        } catch (error) {
+          reply(failure(error));
+        }
+      });
+
+      client.on("room:join", async (input, reply) => {
+        if (typeof reply !== "function") return;
+        try {
+          if (client.data.credentials) throw new RoomError("You are already in a room.");
+          const credentials = rooms.join(input?.roomId, input?.name, input?.token, client.id);
+          client.data.credentials = credentials;
+          for (const other of Array.from(io.sockets.sockets.values())) {
+            if (other.id !== client.id && other.data.credentials?.token === credentials.token) {
+              other.disconnect(true);
+            }
+          }
+          await client.join(credentials.roomId);
+          reply({ ok: true, value: credentials });
+          io.to(credentials.roomId).emit("room:state", rooms.state(credentials.roomId));
+        } catch (error) {
+          reply(failure(error));
+        }
+      });
+
+      client.on("room:action", (action, reply) => {
+        if (typeof reply !== "function") return;
+        try {
+          const credentials = client.data.credentials;
+          if (!credentials) throw new RoomError("Join a room first.");
+          const state = rooms.act(credentials.roomId, credentials.player, client.id, action);
+          reply({ ok: true, value: null });
+          io.to(credentials.roomId).emit("room:state", state);
+        } catch (error) {
+          reply(failure(error));
+        }
+      });
+
+      client.on("disconnect", () => {
+        const credentials = client.data.credentials;
+        if (credentials && rooms.disconnect(credentials.roomId, credentials.player, client.id)) {
+          io.to(credentials.roomId).emit("room:state", rooms.state(credentials.roomId));
+        }
       });
     });
   }
