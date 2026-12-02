@@ -1,24 +1,36 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
 import GameBoard from "../../components/GameBoard/GameBoard";
 import RematchDialog from "../../components/RematchDialog/RematchDialog";
-import type { Credentials, PlayerIndex, RoomAction, RoomState } from "../../utils/multiplayer";
+import { avatars, type AvatarId, type Credentials, type LobbyPlayer, type PlayerIndex, type RoomAction, type RoomState } from "../../utils/multiplayer";
 import type { ClientEvents, ServerEvents } from "../../utils/socket-events";
 import { totals } from "../../utils/yahtzee";
 import styles from "./page.module.css";
 
 type GameSocket = Socket<ServerEvents, ClientEvents>;
+type LobbyStage = "profile" | "choices" | "online";
 
 export default function Multiplayer() {
   const socket = useRef<GameSocket | null>(null);
   const roomIdRef = useRef<string | null>(null);
   const tokenRef = useRef<string | null>(null);
+  const outgoingChallengeRef = useRef<string | null>(null);
+  const incomingChallengeRef = useRef<{ challengeId: string; from: { name: string; avatar: AvatarId } } | null>(null);
+  const profileRef = useRef<{ name: string; avatar: AvatarId } | null>(null);
+  const onlineModeRef = useRef(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
   const [name, setName] = useState("");
+  const [avatar, setAvatar] = useState<AvatarId>("woman-1");
+  const [stage, setStage] = useState<LobbyStage>("profile");
+  const [availablePlayers, setAvailablePlayers] = useState<LobbyPlayer[]>([]);
+  const [incomingChallenge, setIncomingChallenge] = useState<{ challengeId: string; from: { name: string; avatar: AvatarId } } | null>(null);
+  const [outgoingChallengeId, setOutgoingChallengeId] = useState<string | null>(null);
+  const [busyPlayerId, setBusyPlayerId] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(true);
   const [sessionReady, setSessionReady] = useState(false);
@@ -48,6 +60,40 @@ export default function Multiplayer() {
           setRoom(state);
           setSessionReady(true);
         });
+        connection.on("lobby:players", (players) => {
+          setAvailablePlayers(players.filter((player) => player.id !== connection.id));
+        });
+        connection.on("lobby:incoming-challenge", (challenge) => {
+          incomingChallengeRef.current = challenge;
+          setIncomingChallenge(challenge);
+        });
+        connection.on("lobby:challenge-result", (result) => {
+          if (result.challengeId === incomingChallengeRef.current?.challengeId) {
+            incomingChallengeRef.current = null;
+            setIncomingChallenge(null);
+          }
+          if (result.challengeId === outgoingChallengeRef.current) {
+            outgoingChallengeRef.current = null;
+            setOutgoingChallengeId(null);
+            if (result.status !== "cancelled") {
+              setError(result.status === "declined"
+                ? "That player declined the request."
+                : "That player is no longer available.");
+            }
+          }
+        });
+        connection.on("lobby:match-found", (seat) => {
+          roomIdRef.current = seat.roomId;
+          tokenRef.current = seat.token;
+          sessionStorage.setItem(`yahtzee-seat:${seat.roomId}`, seat.token);
+          setRoomId(seat.roomId);
+          setCredentials(seat);
+          setScoreView(seat.player);
+          incomingChallengeRef.current = null;
+          setIncomingChallenge(null);
+          onlineModeRef.current = false;
+          window.history.replaceState(null, "", `/multi?room=${seat.roomId}`);
+        });
         connection.on("connect", async () => {
           setConnected(true);
           setError("");
@@ -76,6 +122,14 @@ export default function Multiplayer() {
             }
           } else {
             setConnecting(false);
+            if (onlineModeRef.current && profileRef.current) {
+              try {
+                const result = await connection.timeout(10000).emitWithAck("lobby:register", profileRef.current);
+                if (!result.ok && active) setError(result.error);
+              } catch {
+                if (active) setError("Could not restore your online lobby connection.");
+              }
+            }
           }
         });
         connection.on("disconnect", (reason) => {
@@ -106,20 +160,30 @@ export default function Multiplayer() {
     };
   }, []);
 
-  async function enterRoom(event: FormEvent<HTMLFormElement>) {
+  function continueProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+    setName(trimmedName);
+    profileRef.current = { name: trimmedName, avatar };
+    setStage("choices");
+    setError("");
+  }
+
+  async function enterRoom() {
     const connection = socket.current;
     if (!connection?.connected || busy) return;
     setBusy(true);
     setError("");
     try {
       const result = roomId
-        ? await connection.timeout(10000).emitWithAck("room:join", { roomId, name })
-        : await connection.timeout(10000).emitWithAck("room:create", { name });
+        ? await connection.timeout(10000).emitWithAck("room:join", { roomId, name, avatar })
+        : await connection.timeout(10000).emitWithAck("room:create", { name, avatar });
       if (!result.ok) {
         setError(result.error);
         return;
       }
+      onlineModeRef.current = false;
       const seat = result.value;
       roomIdRef.current = seat.roomId;
       tokenRef.current = seat.token;
@@ -132,6 +196,86 @@ export default function Multiplayer() {
       setError("The request timed out. Check your connection and try again.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function findPlayers() {
+    const connection = socket.current;
+    if (!connection?.connected || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await connection.timeout(10000).emitWithAck("lobby:register", { name, avatar });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      profileRef.current = { name, avatar };
+      onlineModeRef.current = true;
+      setStage("online");
+    } catch {
+      setError("Could not join the online lobby. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function challengePlayer(targetId: string) {
+    const connection = socket.current;
+    if (!connection?.connected || busyPlayerId) return;
+    setBusyPlayerId(targetId);
+    setError("");
+    try {
+      const result = await connection.timeout(10000).emitWithAck("lobby:challenge", { targetId });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setOutgoingChallengeId(result.value.challengeId);
+      outgoingChallengeRef.current = result.value.challengeId;
+    } catch {
+      setError("The player request timed out. Check your connection and try again.");
+    } finally {
+      setBusyPlayerId(null);
+    }
+  }
+
+  async function respondToChallenge(accept: boolean) {
+    const connection = socket.current;
+    const challenge = incomingChallenge;
+    if (!connection?.connected || !challenge || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await connection.timeout(10000).emitWithAck("lobby:respond", {
+        challengeId: challenge.challengeId,
+        accept,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        incomingChallengeRef.current = null;
+        setIncomingChallenge(null);
+        return;
+      }
+      incomingChallengeRef.current = null;
+      setIncomingChallenge(null);
+    } catch {
+      setError("Could not respond to the player request. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelChallenge() {
+    const connection = socket.current;
+    if (!connection?.connected || !outgoingChallengeId) return;
+    try {
+      const result = await connection.timeout(10000).emitWithAck("lobby:cancel-challenge", {
+        challengeId: outgoingChallengeId,
+      });
+      if (!result.ok) setError(result.error);
+    } catch {
+      setError("Could not cancel the player request. Check your connection and try again.");
     }
   }
 
@@ -165,19 +309,121 @@ export default function Multiplayer() {
         <div className={styles.lobbyCard}>
           <Link className={styles.back} href="/">← Back to game modes</Link>
           <p className={styles.eyebrow}>BETTER TOGETHER</p>
-          <h1>{roomId ? "Join a friend" : "Play with a friend"}</h1>
-          <p className={styles.description}>
-            {roomId
-              ? "Enter a nickname to join this two-player game."
-              : "Create a private room, then share the invite link with a friend. No account needed."}
-          </p>
-          <form onSubmit={enterRoom} className={styles.form}>
-            <label htmlFor="nickname">YOUR NICKNAME</label>
-            <input id="nickname" value={name} onChange={(event) => setName(event.target.value)} maxLength={20} required placeholder="What should we call you?" />
-            <button type="submit" disabled={!connected || connecting || busy || !name.trim()}>
-              {busy ? "One moment…" : roomId ? "Join game" : "Create game"}
-            </button>
-          </form>
+          <div className={styles.steps} aria-label="Multiplayer setup">
+            <span className={stage === "profile" ? styles.currentStep : ""}>01 Profile</span>
+            <span className={stage === "choices" ? styles.currentStep : ""}>02 Play</span>
+            <span className={stage === "online" ? styles.currentStep : ""}>03 Players</span>
+          </div>
+          {stage === "profile" && (
+            <>
+              <h1>Meet your game self</h1>
+              <p className={styles.description}>Choose a nickname and avatar before you join the lobby.</p>
+              <form onSubmit={continueProfile} className={styles.form}>
+                <label htmlFor="nickname">YOUR NICKNAME</label>
+                <input id="nickname" value={name} onChange={(event) => setName(event.target.value)} maxLength={20} required placeholder="What should we call you?" />
+                <span className={styles.avatarLabel}>CHOOSE AN AVATAR</span>
+                <div className={styles.avatarGrid} role="group" aria-label="Choose one of six avatars">
+                  {avatars.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={styles.avatarChoice}
+                      aria-label={option.label}
+                      aria-pressed={avatar === option.id}
+                      onClick={() => setAvatar(option.id)}
+                    >
+                      <Image src={`/avatars/${option.id}.svg`} width={48} height={48} alt="" />
+                    </button>
+                  ))}
+                </div>
+                <button type="submit" disabled={!name.trim()}>Continue</button>
+              </form>
+            </>
+          )}
+          {stage === "choices" && (
+            <>
+              <h1>{roomId ? "You’re invited" : `Welcome, ${name}`}</h1>
+              <p className={styles.description}>
+                {roomId
+                  ? "Join the private game using the link your friend shared."
+                  : "Play a friend with a private link, or find someone who’s online now."}
+              </p>
+              <div className={styles.playChoices}>
+                {roomId ? (
+                  <button type="button" onClick={enterRoom} disabled={!connected || connecting || busy}>
+                    {busy ? "Joining…" : "Join this game"}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" onClick={enterRoom} disabled={!connected || connecting || busy}>
+                      <strong>{busy ? "Creating room…" : "Play with a friend"}</strong>
+                      <span>Create a private room and share its link.</span>
+                    </button>
+                    <button type="button" onClick={findPlayers} disabled={!connected || connecting || busy}>
+                      <strong>{busy ? "Opening lobby…" : "Find an online player"}</strong>
+                      <span>See who’s available and send them a game request.</span>
+                    </button>
+                  </>
+                )}
+                <button type="button" className={styles.textButton} onClick={() => setStage("profile")}>Edit profile</button>
+              </div>
+            </>
+          )}
+          {stage === "online" && (
+            <>
+              <button
+                type="button"
+                className={styles.textButton}
+                onClick={() => setStage("choices")}
+                disabled={outgoingChallengeId !== null}
+              >
+                ← Game options
+              </button>
+              <h1>Players online</h1>
+              <p className={styles.description}>Choose someone available to play. They’ll need to accept before the game starts.</p>
+              {incomingChallenge && (
+                <section className={styles.challenge} aria-label="Incoming game request">
+                  <span className={styles.challengeAvatar} aria-hidden="true">
+                    <Image src={`/avatars/${incomingChallenge.from.avatar}.svg`} width={42} height={42} alt="" />
+                  </span>
+                  <div className={styles.challengeText}>
+                    <strong>{incomingChallenge.from.name} wants to play</strong>
+                    <span>Would you like to start a game together?</span>
+                  </div>
+                  <button type="button" onClick={() => respondToChallenge(true)} disabled={busy}>Accept</button>
+                  <button type="button" className={styles.declineButton} onClick={() => respondToChallenge(false)} disabled={busy}>Decline</button>
+                </section>
+              )}
+              {outgoingChallengeId && (
+                <div className={styles.pendingChallenge}>
+                  <span>Waiting for their response…</span>
+                  <button type="button" className={styles.textButton} onClick={cancelChallenge}>Cancel request</button>
+                </div>
+              )}
+              {availablePlayers.length ? (
+                <ul className={styles.playerList}>
+                  {availablePlayers.map((player) => (
+                    <li key={player.id}>
+                      <span className={styles.playerAvatar} aria-hidden="true">
+                        <Image src={`/avatars/${player.avatar}.svg`} width={42} height={42} alt="" />
+                      </span>
+                      <strong>{player.name}</strong>
+                      <span className={styles.onlineStatus}>Available</span>
+                      <button
+                        type="button"
+                        onClick={() => challengePlayer(player.id)}
+                        disabled={!connected || busyPlayerId !== null || outgoingChallengeId !== null}
+                      >
+                        {busyPlayerId === player.id ? "Sending…" : "Invite"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.emptyPlayers}>No other players are available right now. Keep this page open and check back in a moment.</p>
+              )}
+            </>
+          )}
           <p className={styles.connection}>{connecting ? "Connecting…" : connected ? "Ready to play" : "Disconnected"}</p>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </div>
@@ -226,6 +472,7 @@ export default function Multiplayer() {
         <div className={styles.scoreTabs} aria-label="Choose scorecard">
           {room.players.map((player, index) => (
             <button key={index} type="button" aria-pressed={scoreView === index} onClick={() => setScoreView(index === 0 ? 0 : 1)}>
+              <Image src={`/avatars/${player.avatar}.svg`} width={22} height={22} alt="" />
               {player.name}{index === credentials.player ? " (you)" : ""}
             </button>
           ))}
@@ -236,7 +483,10 @@ export default function Multiplayer() {
         <div className={styles.players}>
           {room.players.map((player, index) => (
             <div className={`${styles.player} ${room.currentPlayer === index && !room.finished ? styles.activePlayer : ""}`} key={index}>
-              <span className={styles.playerName}>{player.name}{index === credentials.player ? " (you)" : ""}</span>
+              <span className={styles.playerName}>
+                <Image src={`/avatars/${player.avatar}.svg`} width={20} height={20} alt="" />
+                {player.name}{index === credentials.player ? " (you)" : ""}
+              </span>
               <strong>{totals(player.game).total}</strong>
               <small>{player.connected ? "Online" : "Disconnected"}</small>
             </div>

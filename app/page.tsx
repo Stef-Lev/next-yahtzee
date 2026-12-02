@@ -29,8 +29,8 @@ export default function Home() {
             <span className={styles.icon} aria-hidden="true">02</span>
             <span className={styles.modeContent}>
               <span className={styles.modeTag}>BETTER TOGETHER</span>
-              <strong>Play with a friend</strong>
-              <span>Share a link and play a game for two. No account needed.</span>
+              <strong>Play multiplayer</strong>
+              <span>Share a link with a friend or find someone online.</span>
             </span>
             <span className={styles.arrow} aria-hidden="true">↗</span>
           </Link>

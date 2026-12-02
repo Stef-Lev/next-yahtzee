@@ -5,16 +5,19 @@ import { categories, scoreOptions } from "./yahtzee";
 
 test("invite rooms have two seats and keep player tokens private", () => {
   const rooms = new RoomStore();
-  const host = rooms.create("  Alice  ", "socket-a");
+  const host = rooms.create("  Alice  ", "socket-a", "man-2");
   assert.equal(rooms.state(host.roomId).players[0].name, "Alice");
+  assert.equal(rooms.state(host.roomId).players[0].avatar, "man-2");
   assert.throws(() => rooms.join(host.roomId, "Bob", "wrong", "socket-b"), /session/);
-  const guest = rooms.join(host.roomId, "Bob", undefined, "socket-b");
+  const guest = rooms.join(host.roomId, "Bob", undefined, "socket-b", "woman-3");
   assert.equal(guest.player, 1);
+  assert.equal(rooms.state(host.roomId).players[1].avatar, "woman-3");
   assert.throws(() => rooms.join(host.roomId, "Carol", undefined, "socket-c"), /two players/);
   assert.ok(!JSON.stringify(rooms.state(host.roomId)).includes(host.token));
   assert.ok(!JSON.stringify(rooms.state(host.roomId)).includes(guest.token));
   assert.throws(() => rooms.join("invalid", "Bob", undefined, "socket-b"), /invite/);
   assert.throws(() => rooms.create(" ".repeat(2), "socket-c"), /nickname/);
+  assert.throws(() => rooms.create("Alice", "socket-c", "not-an-avatar"), /avatar/);
 });
 
 test("enforces turns, connected players and server-side scoring", () => {
@@ -47,7 +50,10 @@ test("reconnect restores a seat, rejects stale sockets, and expires empty rooms"
   rooms.act(host.roomId, 0, "new", { type: "roll" });
   rooms.disconnect(host.roomId, 0, "new");
   rooms.disconnect(host.roomId, 1, "b");
-  rooms.prune(Date.now() + 24 * 60 * 60 * 1000 + 1);
+  const emptyAt = Date.now();
+  rooms.prune(emptyAt + 60 * 60 * 1000 - 1);
+  assert.doesNotThrow(() => rooms.state(host.roomId));
+  rooms.prune(emptyAt + 60 * 60 * 1000 + 1);
   assert.throws(() => rooms.join(host.roomId, undefined, host.token, "new"), /no longer exists/);
 });
 

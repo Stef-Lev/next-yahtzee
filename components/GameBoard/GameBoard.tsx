@@ -1,12 +1,13 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Die from "../Die/Die";
 import ScoreTable from "../ScoreTable/ScoreTable";
 import YahtzeeCelebration from "../YahtzeeCelebration/YahtzeeCelebration";
-import { categories, scoreOptions, totals, type Category, type Game } from "../../utils/yahtzee";
+import { categories, isNewYahtzeeRoll, scoreOptions, totals, type Category, type Game } from "../../utils/yahtzee";
 import styles from "./GameBoard.module.css";
 
 type Props = {
@@ -28,13 +29,67 @@ export default function GameBoard({
   game, scoreGame, canPlay, finished, heading, instructions,
   onRoll, onHold, onScore, onReset, scoreControls, children,
 }: Props) {
+  const [audioMuted, setAudioMuted] = useState(false);
+  const backgroundMusic = useRef<HTMLAudioElement | null>(null);
+  const diceRollSound = useRef<HTMLAudioElement | null>(null);
+  const yahtzeeSound = useRef<HTMLAudioElement | null>(null);
+  const previousGame = useRef(game);
   const turn = categories.filter((category) => game.scores[category] !== null).length + 1;
   const heldCount = game.dice.filter((die) => die.held).length;
   const total = totals(scoreGame).total;
   const options = canPlay && scoreGame === game ? scoreOptions(game) : {};
 
+  useEffect(() => {
+    const music = backgroundMusic.current;
+    if (!music) return;
+
+    music.volume = 0.2;
+    void music.play().catch(() => setAudioMuted(true));
+    return () => music.pause();
+  }, []);
+
+  useEffect(() => {
+    const previous = previousGame.current;
+    const rolledDice = game.rollsLeft < previous.rollsLeft &&
+      game.dice.some((die, index) => die.rollId > (previous.dice[index]?.rollId ?? 0));
+
+    if (rolledDice && !audioMuted) {
+      const rollSound = diceRollSound.current ?? new Audio("/audio/dice_roll.mp3");
+      diceRollSound.current = rollSound;
+      rollSound.currentTime = 0;
+      void rollSound.play().catch(() => setAudioMuted(true));
+
+      if (isNewYahtzeeRoll(previous, game)) {
+        const yahtzee = yahtzeeSound.current ?? new Audio("/audio/yahtzee.mp3");
+        yahtzeeSound.current = yahtzee;
+        yahtzee.currentTime = 0;
+        void yahtzee.play().catch(() => setAudioMuted(true));
+      }
+    }
+
+    previousGame.current = game;
+  }, [audioMuted, game]);
+
+  function toggleAudio() {
+    const nextMuted = !audioMuted;
+    setAudioMuted(nextMuted);
+    if (nextMuted) {
+      backgroundMusic.current?.pause();
+      diceRollSound.current?.pause();
+      yahtzeeSound.current?.pause();
+      return;
+    }
+
+    const music = backgroundMusic.current;
+    if (music) {
+      music.volume = 0.2;
+      void music.play().catch(() => setAudioMuted(true));
+    }
+  }
+
   return (
     <main className={styles.page}>
+      <audio ref={backgroundMusic} src="/audio/yahtzee_night.mp3" loop preload="auto" aria-hidden="true" />
       <YahtzeeCelebration game={game} />
       <div className={`${styles.game} ${children ? styles.multiplayer : ""}`}>
         <header className={styles.topbar}>
@@ -54,6 +109,15 @@ export default function GameBoard({
               <span>TOTAL SCORE</span>
               <strong>{total}</strong>
             </div>
+            <button
+              type="button"
+              className={styles.resetButton}
+              onClick={toggleAudio}
+              aria-label={audioMuted ? "Unmute game audio" : "Mute game audio"}
+              aria-pressed={!audioMuted}
+            >
+              {audioMuted ? "Unmute" : "Mute"}
+            </button>
             {onReset ? (
               <button type="button" className={styles.resetButton} onClick={onReset}>New game</button>
             ) : (
