@@ -16,19 +16,21 @@
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: #b7ccc2;
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 }
 
+.back svg { flex: 0 0 14px; width: 14px; height: 14px; }
 .back:hover { color: white; }
 .eyebrow { margin: 40px 0 10px; color: #d6aa73; font-size: 10px; font-weight: 800; letter-spacing: .17em; }
 .lobbyCard h1 { margin: 0; color: #fffaf0; font-family: Georgia, serif; font-size: 38px; }
 .description { margin: 14px 0 30px; color: #b7cfc2; line-height: 1.6; }
-.steps { display: flex; gap: 14px; margin: 22px 0 28px; color: #8fa89b; font-size: 11px; font-weight: 800; }
-.steps span { padding-bottom: 5px; border-bottom: 2px solid transparent; }
-.steps .currentStep { border-color: #e5b47c; color: #f0c894; }
 .form { display: grid; gap: 10px; }
 .form label, .invite label { color: #b7d0bc; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
 .form input, .invite input { min-width: 0; border: 1px solid #607c72; border-radius: 9px; background: #132d30; color: #f9f6ec; font: inherit; }
@@ -99,11 +101,6 @@
 .invite input { flex: 1; padding: 8px; font-size: 12px; }
 .invite button { padding: 8px 12px; font-size: 12px; }
 .roomError { flex-basis: 100%; margin: 0; }
-.scoreTabs { display: flex; gap: 6px; margin: -8px 0 18px; }
-.scoreTabs button { min-width: 0; overflow: hidden; padding: 8px 10px; border: 1px solid #c9d6cb; border-radius: 8px; background: transparent; color: #536f61; font: inherit; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.scoreTabs button img { margin-right: 4px; vertical-align: middle; }
-.scoreTabs button[aria-pressed="true"] { border-color: #477363; background: #dce5dc; color: #244e40; }
-.scoreTabs button:focus-visible { outline: 2px solid #a76e45; outline-offset: 2px; }
 
 @media (max-width: 900px), (max-height: 600px) {
   .roomBar { gap: 5px; padding: 6px 12px; }
@@ -123,8 +120,6 @@
   .invite > div { flex: 1; min-width: 0; margin: 0; }
   .invite input { padding: 5px 7px; font-size: 16px; }
   .invite button { padding: 5px 10px; }
-  .scoreTabs { justify-content: flex-end; gap: 4px; margin: 0; }
-  .scoreTabs button { padding: 5px 7px; font-size: 11px; }
 }
 
 @media (min-width: 540px) and (max-height: 600px) {

@@ -75,6 +75,10 @@
   gap: 5px;
 }
 
+.multiplayer .headerTotal {
+  display: none;
+}
+
 .headerStat > span {
   color: #91aaa8;
   font-size: 10px;
@@ -106,6 +110,27 @@
   cursor: pointer;
 }
 
+.audioButton {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  padding: 0;
+}
+
+.infoButton {
+  display: inline-flex;
+  height: 42px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.infoButton svg { width: 16px; height: 16px; }
+.audioButton svg { width: 18px; height: 18px; }
+
 .resetButton:hover,
 .resetButton:focus-visible {
   border-color: #e6b87b;
@@ -113,10 +138,38 @@
 }
 
 .workspace {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.98fr);
   gap: clamp(20px, 3vw, 42px);
   padding: clamp(24px, 3vw, 42px);
+}
+
+.gameCompleteOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  border-radius: 12px;
+  background: rgba(16, 31, 40, 0.68);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.gameCompleteOverlay h2 {
+  margin: 0;
+  padding: 16px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: rgba(22, 42, 46, 0.94);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  color: #fffaf0;
+  font-family: Georgia, serif;
+  font-size: clamp(24px, 5vw, 48px);
+  text-align: center;
+  white-space: nowrap;
 }
 
 .playArea {
@@ -125,7 +178,6 @@
   flex-direction: column;
 }
 
-.sectionHeading,
 .scoreHeading,
 .boardHeading,
 .heldHeader {
@@ -135,27 +187,11 @@
   gap: 12px;
 }
 
-.sectionHeading h2,
 .scoreHeading h2 {
   margin: 7px 0 0;
   font-family: Georgia, serif;
   font-size: clamp(26px, 2.5vw, 34px);
   line-height: 1.1;
-}
-
-.sectionHeading h2 {
-  color: #f8f6ea;
-}
-
-.turnPill {
-  padding: 8px 11px;
-  border: 1px solid rgba(199, 222, 209, 0.2);
-  border-radius: 100px;
-  color: #c1d5ca;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  white-space: nowrap;
 }
 
 .board {
@@ -375,7 +411,7 @@
     overflow: visible;
   }
   .multiplayer {
-    grid-template-rows: minmax(46px, 10svh) auto minmax(min-content, 1fr);
+    grid-template-rows: minmax(46px, 10svh) auto minmax(0, 1fr);
   }
   .topbar { min-height: 0; gap: 8px; padding: 8px 12px; }
   .brand { gap: 6px; }
@@ -387,41 +423,44 @@
   .headerStat > span { font-size: 8px; letter-spacing: .06em; white-space: nowrap; }
   .headerStat strong { font-size: 14px; }
   .headerStat small { font-size: 10px; }
-  .resetButton { padding: 6px; font-size: 11px; white-space: nowrap; }
+  .singlePlayer .headerStat { display: none; }
+  .resetButton { height: 34px; padding: 6px; font-size: 11px; white-space: nowrap; }
+  .audioButton { width: 34px; height: 34px; padding: 0; }
+  .infoButton { height: 34px; gap: 5px; padding: 0 8px; font-size: 10px; }
   .homeLink { font-size: 11px; white-space: nowrap; }
   .workspace {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(min-content, 25svh) minmax(270px, 1fr);
+    grid-template-rows: minmax(80px, 16svh) minmax(0, 1fr) auto;
     gap: 8px;
     min-height: 0;
     padding: 8px 12px 12px;
   }
   .playArea {
-    display: grid;
-    grid-template-rows: minmax(min-content, 15svh) minmax(min-content, 10svh);
+    display: contents;
   }
+  .diceSection { grid-row: 1; }
+  .scoreArea { grid-row: 2; }
+  .controlsSection { grid-row: 3; }
   .diceSection { display: flex; flex-direction: column; }
-  .controlsSection { display: flex; flex-direction: column; justify-content: center; }
-  .sectionHeading > div { min-width: 0; }
-  .sectionHeading h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
-  .sectionHeading .eyebrow { display: none; }
-  .turnPill { padding: 4px 8px; font-size: 9px; }
+  .controlsSection { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
   .board { flex: 1; min-height: calc(var(--compact-die-size) + 16px); margin-top: 6px; padding: 7px 10px; border-radius: 10px; }
   .boardHeading, .boardHint { display: none; }
   .dice { height: 100%; gap: 5px; padding: 0; }
   .heldHeader, .heldSlots { display: none; }
-  .controls { gap: 12px; margin-top: 0; }
-  .rollButton { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .controls { order: 2; gap: 12px; margin-top: 0; }
+  .instructions { order: 1; margin: 0 0 4px; }
+  .rollButton { min-height: 48px; padding: 0 12px; font-size: 13px; }
   .rolls > span { font-size: 8px; }
   .rollIndicators { margin-top: 2px; }
   .rollIndicators span { width: 22px; height: 22px; font-size: 10px; }
-  .instructions { min-height: 0; margin: 4px 0 0; font-size: 11px; line-height: 1.25; }
+  .instructions { min-height: 0; margin: 0 0 8px; font-size: 11px; line-height: 1.25; }
   .scoreArea {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     align-items: center;
     gap: 4px;
+    min-height: 0;
     padding: 8px;
     border-radius: 11px;
   }
@@ -434,6 +473,11 @@
 @media (min-width: 540px) and (max-height: 600px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(270px, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 4px 8px 6px;
   }
+  .diceSection { grid-column: 1; grid-row: 1; }
+  .scoreArea { grid-column: 2; grid-row: 1; min-height: 0; padding: 5px; }
+  .controlsSection { grid-column: 1 / -1; grid-row: 2; }
 }

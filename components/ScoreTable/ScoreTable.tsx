@@ -34,14 +34,12 @@ export default function ScoreTable({ game, options, onScore }: Props) {
 
   return (
     <div className={styles.table} aria-label="Scorecard">
-      <div className={styles.column}>
-        <h3 className={styles.columnHeading}>UPPER SECTION</h3>
+      <div className={styles.column} role="group" aria-label="Upper section">
         {upperCategories.map(item)}
         <ScoreItem title="Sum" value={upper} variant="sum" />
         <ScoreItem title="Bonus (63+)" value={bonus} variant="summary" />
       </div>
-      <div className={styles.column}>
-        <h3 className={styles.columnHeading}>LOWER SECTION</h3>
+      <div className={styles.column} role="group" aria-label="Lower section">
         {lowerCategories.map(item)}
         <ScoreItem title="Yahtzee bonus" value={game.yahtzeeBonus} variant="summary" />
       </div>

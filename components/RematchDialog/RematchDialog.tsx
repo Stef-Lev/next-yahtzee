@@ -22,7 +22,13 @@ export default function RematchDialog({
   onSuggest,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [dismissedSuggestion, setDismissedSuggestion] = useState(false);
   const actionLabel = otherSuggested ? "Accept rematch" : "Suggest rematch";
+  const incomingSuggestion = otherSuggested && !ownSuggested;
+  const close = () => {
+    setOpen(false);
+    if (incomingSuggestion) setDismissedSuggestion(true);
+  };
 
   return (
     <div className={styles.rematch}>
@@ -42,18 +48,18 @@ export default function RematchDialog({
         {ownSuggested ? "Suggestion sent" : actionLabel}
       </button>
       <Dialog
-        open={open && finished}
+        open={finished && (open || (incomingSuggestion && !dismissedSuggestion))}
         title={otherSuggested ? "Accept the rematch?" : "Suggest a rematch?"}
         description={otherSuggested
           ? `${otherPlayerName} is ready for another game. Accept to start a new one.`
           : `Send ${otherPlayerName} a rematch suggestion. A new game starts when they accept.`}
-        onClose={() => setOpen(false)}
+        onClose={close}
         actions={
           <>
-            <button type="button" onClick={() => setOpen(false)}>Not now</button>
+            <button type="button" onClick={close}>Not now</button>
             <button type="button" data-variant="primary" onClick={() => {
               onSuggest();
-              setOpen(false);
+              close();
             }}>{actionLabel}</button>
           </>
         }

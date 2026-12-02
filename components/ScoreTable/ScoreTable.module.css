@@ -8,14 +8,6 @@
   min-width: 0;
 }
 
-.columnHeading {
-  margin: 0 0 10px;
-  color: #8c958a;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
 @media (max-width: 900px), (max-height: 600px) {
   .table {
     height: 100%;
@@ -24,8 +16,7 @@
   }
   .column {
     display: grid;
-    grid-template-rows: auto repeat(8, minmax(24px, 1fr));
+    grid-template-rows: repeat(8, minmax(24px, 1fr));
     gap: 2px;
   }
-  .columnHeading { margin-bottom: 3px; font-size: 9px; }
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Dialog from "../../components/Dialog/Dialog";
 import GameBoard from "../../components/GameBoard/GameBoard";
-import { categories, isGameOver, newGame, roll, score, toggleHold, totals, type Face } from "../../utils/yahtzee";
+import { categories, isGameOver, newGame, roll, score, toggleHold, type Face } from "../../utils/yahtzee";
 
 const faces: Face[] = [1, 2, 3, 4, 5, 6];
 
@@ -12,7 +12,7 @@ export default function SinglePlayer() {
   const [confirmReset, setConfirmReset] = useState(false);
   const finished = isGameOver(game);
   const instructions = finished
-    ? `Game over! Final score: ${totals(game).total}. Start a new game to play again.`
+    ? ""
     : game.rollsLeft === 3
       ? "Roll the dice to begin your turn."
       : game.rollsLeft === 0
@@ -33,7 +33,8 @@ export default function SinglePlayer() {
         scoreGame={game}
         canPlay={!finished}
         finished={finished}
-        heading={finished ? "Nice game!" : "Your turn"}
+        completionMessage="Game complete"
+        singlePlayer
         instructions={instructions}
         onRoll={() => setGame(roll(game, game.dice.map(() => faces[Math.floor(Math.random() * faces.length)])))}
         onHold={(id) => setGame(toggleHold(game, id))}

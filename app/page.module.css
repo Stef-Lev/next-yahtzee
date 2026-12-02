@@ -5,9 +5,13 @@
 }
 
 .shell { max-width: 1080px; margin: auto; }
-.header { display: flex; align-items: center; gap: 12px; color: #f9f6ec; font-size: 15px; font-weight: 800; letter-spacing: .12em; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #f9f6ec; font-size: 15px; font-weight: 800; letter-spacing: .12em; }
+.brand { display: flex; align-items: center; gap: 12px; }
 .header small { display: block; margin-top: 4px; color: #9ab5aa; font-size: 9px; letter-spacing: .16em; }
 .mark { width: 42px; height: 42px; flex-shrink: 0; }
+.instructionsLink { display: inline-flex; height: 42px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #607c72; border-radius: 9px; color: #e4efea; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.instructionsLink svg { width: 16px; height: 16px; }
+.instructionsLink:hover, .instructionsLink:focus-visible { border-color: #e5b47c; color: #fffaf0; }
 .intro { padding: clamp(36px, 6vh, 68px) 0 25px; }
 .eyebrow { color: #dbb181; font-size: 11px; font-weight: 800; letter-spacing: .18em; }
 .intro h1 { margin: 15px 0; color: #fffaf0; font-family: Georgia, serif; font-size: clamp(48px, 6vw, 76px); line-height: 1.02; letter-spacing: -.04em; }
@@ -30,4 +34,5 @@
 @media (max-width: 640px) {
   .modes { grid-template-columns: 1fr; }
   .mode { min-height: 150px; }
+  .instructionsLink { height: 36px; gap: 6px; padding: 0 9px; font-size: 11px; }
 }

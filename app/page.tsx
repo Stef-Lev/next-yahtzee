@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -7,8 +9,14 @@ export default function Home() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <header className={styles.header}>
-          <Image className={styles.mark} src="/logo.svg" alt="" width={42} height={42} />
-          <span>YAHTZEE <small>THE CLASSIC DICE GAME</small></span>
+          <div className={styles.brand}>
+            <Image className={styles.mark} src="/logo.svg" alt="" width={42} height={42} />
+            <span>YAHTZEE <small>THE CLASSIC DICE GAME</small></span>
+          </div>
+          <Link className={styles.instructionsLink} href="/instructions" aria-label="How to play Yahtzee">
+            <FontAwesomeIcon icon={faCircleInfo} aria-hidden="true" />
+            <span>How to play</span>
+          </Link>
         </header>
         <div className={styles.intro}>
           <p className={styles.eyebrow}>A LITTLE LUCK. A LITTLE STRATEGY.</p>

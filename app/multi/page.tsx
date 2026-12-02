@@ -4,15 +4,24 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
+import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import GameBoard from "../../components/GameBoard/GameBoard";
+import MultiplayerScoreTable from "../../components/MultiplayerScoreTable/MultiplayerScoreTable";
 import RematchDialog from "../../components/RematchDialog/RematchDialog";
-import { avatars, type AvatarId, type Credentials, type LobbyPlayer, type PlayerIndex, type RoomAction, type RoomState } from "../../utils/multiplayer";
+import Stepper from "../../components/Stepper/Stepper";
+import { avatars, type AvatarId, type Credentials, type LobbyPlayer, type RoomAction, type RoomState } from "../../utils/multiplayer";
 import type { ClientEvents, ServerEvents } from "../../utils/socket-events";
-import { totals } from "../../utils/yahtzee";
+import { scoreOptions, totals } from "../../utils/yahtzee";
 import styles from "./page.module.css";
 
 type GameSocket = Socket<ServerEvents, ClientEvents>;
 type LobbyStage = "profile" | "choices" | "online";
+const multiplayerSteps = [
+  { id: "profile", label: "Profile" },
+  { id: "choices", label: "Play" },
+  { id: "online", label: "Players" },
+] as const;
 
 export default function Multiplayer() {
   const socket = useRef<GameSocket | null>(null);
@@ -39,7 +48,6 @@ export default function Multiplayer() {
   const [copied, setCopied] = useState(false);
   const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [room, setRoom] = useState<RoomState | null>(null);
-  const [scoreView, setScoreView] = useState<PlayerIndex>(0);
 
   useEffect(() => {
     let active = true;
@@ -88,7 +96,6 @@ export default function Multiplayer() {
           sessionStorage.setItem(`yahtzee-seat:${seat.roomId}`, seat.token);
           setRoomId(seat.roomId);
           setCredentials(seat);
-          setScoreView(seat.player);
           incomingChallengeRef.current = null;
           setIncomingChallenge(null);
           onlineModeRef.current = false;
@@ -114,7 +121,6 @@ export default function Multiplayer() {
                 return;
               }
               setCredentials(result.value);
-              setScoreView(result.value.player);
             } catch {
               if (active) setError("Could not rejoin the room. Check your connection and refresh.");
             } finally {
@@ -190,7 +196,6 @@ export default function Multiplayer() {
       sessionStorage.setItem(`yahtzee-seat:${seat.roomId}`, seat.token);
       setRoomId(seat.roomId);
       setCredentials(seat);
-      setScoreView(seat.player);
       window.history.replaceState(null, "", `/multi?room=${seat.roomId}`);
     } catch {
       setError("The request timed out. Check your connection and try again.");
@@ -307,13 +312,12 @@ export default function Multiplayer() {
     return (
       <main className={styles.lobby}>
         <div className={styles.lobbyCard}>
-          <Link className={styles.back} href="/">← Back to game modes</Link>
+          <Link className={styles.back} href="/">
+            <FontAwesomeIcon icon={faArrowLeft} aria-hidden="true" />
+            Back to game modes
+          </Link>
           <p className={styles.eyebrow}>BETTER TOGETHER</p>
-          <div className={styles.steps} aria-label="Multiplayer setup">
-            <span className={stage === "profile" ? styles.currentStep : ""}>01 Profile</span>
-            <span className={stage === "choices" ? styles.currentStep : ""}>02 Play</span>
-            <span className={stage === "online" ? styles.currentStep : ""}>03 Players</span>
-          </div>
+          <Stepper steps={multiplayerSteps} currentStep={stage} ariaLabel="Multiplayer setup progress" />
           {stage === "profile" && (
             <>
               <h1>Meet your game self</h1>
@@ -433,50 +437,51 @@ export default function Multiplayer() {
 
   const activePlayer = room.players[room.currentPlayer];
   const ownPlayer = room.players[credentials.player];
-  const viewedPlayer = room.players[scoreView] ?? ownPlayer;
   const otherPlayer = room.players[credentials.player === 0 ? 1 : 0];
   const ownRematchSuggested = room.rematchSuggestions[credentials.player];
   const otherRematchSuggested = room.rematchSuggestions[credentials.player === 0 ? 1 : 0];
   const ready = connected && sessionReady && room.players.length === 2 && room.players.every((player) => player.connected);
   const canPlay = ready && !room.finished && room.currentPlayer === credentials.player;
+  const ownTotal = totals(ownPlayer.game).total;
+  const otherTotal = otherPlayer ? totals(otherPlayer.game).total : null;
+  const completionMessage = otherTotal === null
+    ? "Game complete"
+    : ownTotal === otherTotal
+      ? "It's a tie"
+      : ownTotal > otherTotal
+        ? "You win"
+        : "You lose";
   const invite = `${origin}/multi?room=${room.id}`;
   let instructions = "";
-  if (room.finished) {
-    const ownTotal = totals(ownPlayer.game).total;
-    const otherTotal = totals(room.players[credentials.player === 0 ? 1 : 0].game).total;
-    instructions = ownTotal === otherTotal ? `Game over! It's a tie at ${ownTotal} points.` :
-      ownTotal > otherTotal ? `Game over! You win ${ownTotal} to ${otherTotal}.` :
-        `Game over! ${room.players[credentials.player === 0 ? 1 : 0].name} wins ${otherTotal} to ${ownTotal}.`;
-  } else if (!connected) instructions = "Connection lost. Waiting to reconnect.";
-  else if (!sessionReady) instructions = "Reconnecting to your room…";
-  else if (room.players.length < 2) instructions = "Share the invite link and wait for your friend to join.";
-  else if (!ready) instructions = "The game is paused until both players are connected.";
-  else if (!canPlay) instructions = `Waiting for ${activePlayer.name} to finish their turn.`;
-  else if (scoreView !== credentials.player) instructions = "Switch to your scorecard to choose a score.";
-  else if (activePlayer.game.rollsLeft === 3) instructions = "Roll the dice to begin your turn.";
-  else if (activePlayer.game.rollsLeft === 0) instructions = "Choose an available category to end your turn.";
-  else instructions = "Tap a die to hold it, or choose a score to end your turn.";
+  if (!room.finished) {
+    if (!connected) instructions = "Connection lost. Waiting to reconnect.";
+    else if (!sessionReady) instructions = "Reconnecting to your room…";
+    else if (room.players.length < 2) instructions = "Share the invite link and wait for your friend to join.";
+    else if (!ready) instructions = "The game is paused until both players are connected.";
+    else if (!canPlay) instructions = `Waiting for ${activePlayer.name} to finish their turn.`;
+    else if (activePlayer.game.rollsLeft === 3) instructions = "Roll the dice to begin your turn.";
+    else if (activePlayer.game.rollsLeft === 0) instructions = "Choose an available category to end your turn.";
+    else instructions = "Tap a die to hold it, or choose a score to end your turn.";
+  }
 
   return (
     <GameBoard
       game={activePlayer.game}
-      scoreGame={viewedPlayer.game}
+      scoreGame={ownPlayer.game}
       canPlay={canPlay}
       finished={room.finished}
-      heading={room.finished ? "Game complete" : canPlay ? "Your turn" : `${activePlayer.name}'s turn`}
+      completionMessage={completionMessage}
       instructions={instructions}
       onRoll={() => act({ type: "roll" })}
       onHold={(id) => act({ type: "hold", id })}
       onScore={(category) => act({ type: "score", category })}
-      scoreControls={
-        <div className={styles.scoreTabs} aria-label="Choose scorecard">
-          {room.players.map((player, index) => (
-            <button key={index} type="button" aria-pressed={scoreView === index} onClick={() => setScoreView(index === 0 ? 0 : 1)}>
-              <Image src={`/avatars/${player.avatar}.svg`} width={22} height={22} alt="" />
-              {player.name}{index === credentials.player ? " (you)" : ""}
-            </button>
-          ))}
-        </div>
+      scoreTable={
+        <MultiplayerScoreTable
+          ownPlayer={ownPlayer}
+          opponent={otherPlayer ?? null}
+          options={canPlay ? scoreOptions(ownPlayer.game) : {}}
+          onScore={(category) => act({ type: "score", category })}
+        />
       }
     >
       <div className={styles.roomBar}>

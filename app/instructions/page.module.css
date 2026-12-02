@@ -1,0 +1,226 @@
+.page {
+  min-height: 100vh;
+  padding: clamp(18px, 4vw, 48px);
+  background:
+    radial-gradient(ellipse at 12% 4%, #264d50 0, transparent 38%),
+    radial-gradient(ellipse at 90% 95%, #293b4b 0, transparent 40%),
+    #101f28;
+}
+
+.shell {
+  max-width: 1050px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #b7ccc2;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back svg {
+  width: 14px;
+  height: 14px;
+}
+
+.back:hover,
+.back:focus-visible {
+  color: #fffaf0;
+}
+
+.intro {
+  margin: clamp(32px, 6vh, 58px) 0 26px;
+}
+
+.eyebrow,
+.cardLabel {
+  margin: 0;
+  color: #d6aa73;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.17em;
+}
+
+.intro h1 {
+  margin: 10px 0;
+  color: #fffaf0;
+  font-family: Georgia, serif;
+  font-size: clamp(36px, 6vw, 60px);
+  line-height: 1.05;
+}
+
+.intro > p:last-child {
+  max-width: 560px;
+  margin: 0;
+  color: #b7cfc2;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.rulesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.card {
+  padding: clamp(18px, 2.5vw, 28px);
+  border: 1px solid #fffdf6;
+  border-radius: 16px;
+  background: #f5f2e9;
+  color: #314c42;
+}
+
+.card h2 {
+  margin: 8px 0 14px;
+  color: #243f3d;
+  font-family: Georgia, serif;
+  font-size: clamp(22px, 2.5vw, 28px);
+  line-height: 1.15;
+}
+
+.cardLabel {
+  color: #ac7850;
+}
+
+.description,
+.bonusNote,
+.bonusCard > p:last-child {
+  color: #61776c;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.description {
+  margin: -4px 0 12px;
+}
+
+.scoreList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scoreList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid #deded3;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.scoreList li:last-child {
+  border-bottom: 0;
+}
+
+.scoreList strong {
+  flex: 0 0 auto;
+  color: #294d40;
+}
+
+.scoreList span {
+  max-width: 64%;
+  color: #61776c;
+  text-align: right;
+}
+
+.bonusNote {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #dce5dc;
+  color: #34594d;
+  font-weight: 700;
+}
+
+.turnCard,
+.bonusCard {
+  border-color: #536e65;
+  background: #1d383b;
+  color: #e8f1ec;
+}
+
+.turnCard h2,
+.bonusCard h2 {
+  color: #fffaf0;
+}
+
+.turnCard ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 22px;
+  color: #c1d5ca;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.turnCard li::marker {
+  color: #e5b47c;
+  font-weight: 800;
+}
+
+.bonusCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.bonusCard > p:last-child {
+  max-width: 620px;
+  margin: 0;
+  color: #b7cfc2;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  color: #83a196;
+  font-size: 12px;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.footer a {
+  flex-shrink: 0;
+  color: #e5b47c;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.footer a:hover,
+.footer a:focus-visible {
+  color: #f5ca96;
+}
+
+@media (max-width: 680px) {
+  .rulesGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

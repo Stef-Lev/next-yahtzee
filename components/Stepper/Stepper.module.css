@@ -1,0 +1,79 @@
+.stepper {
+  margin: 22px 0 28px;
+}
+
+.steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  flex: 1;
+  min-width: 0;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.marker {
+  display: grid;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid #607c72;
+  border-radius: 50%;
+  background: #132d30;
+  color: #8fa89b;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.marker svg { width: 10px; height: 10px; }
+
+.currentMarker {
+  border-color: #e5b47c;
+  background: #e5b47c;
+  color: #1d3836;
+}
+
+.completedMarker {
+  border-color: #e5b47c;
+  background: transparent;
+  color: #e5b47c;
+}
+
+.connector {
+  flex: 1;
+  height: 2px;
+  margin: 0 9px;
+  background: #536e65;
+}
+
+.completedConnector {
+  background: #e5b47c;
+}
+
+.label {
+  display: block;
+  overflow: hidden;
+  color: #8fa89b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.currentLabel {
+  color: #f0c894;
+}
+
+.completedLabel {
+  color: #b7cfc2;
+}

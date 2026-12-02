@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { faCircleInfo, faVolumeHigh, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { ReactNode } from "react";
 import Die from "../Die/Die";
 import ScoreTable from "../ScoreTable/ScoreTable";
@@ -15,19 +17,20 @@ type Props = {
   scoreGame: Game;
   canPlay: boolean;
   finished: boolean;
-  heading: string;
+  completionMessage: string;
+  singlePlayer?: boolean;
   instructions: string;
   onRoll: () => void;
   onHold: (id: number) => void;
   onScore: (category: Category) => void;
   onReset?: () => void;
-  scoreControls?: ReactNode;
+  scoreTable?: ReactNode;
   children?: ReactNode;
 };
 
 export default function GameBoard({
-  game, scoreGame, canPlay, finished, heading, instructions,
-  onRoll, onHold, onScore, onReset, scoreControls, children,
+  game, scoreGame, canPlay, finished, completionMessage, singlePlayer = false, instructions,
+  onRoll, onHold, onScore, onReset, scoreTable, children,
 }: Props) {
   const [audioMuted, setAudioMuted] = useState(false);
   const backgroundMusic = useRef<HTMLAudioElement | null>(null);
@@ -44,7 +47,10 @@ export default function GameBoard({
     if (!music) return;
 
     music.volume = 0.2;
-    void music.play().catch(() => setAudioMuted(true));
+    void music.play().catch(() => {
+      music.muted = true;
+      setAudioMuted(true);
+    });
     return () => music.pause();
   }, []);
 
@@ -74,6 +80,7 @@ export default function GameBoard({
     const nextMuted = !audioMuted;
     setAudioMuted(nextMuted);
     if (nextMuted) {
+      if (backgroundMusic.current) backgroundMusic.current.muted = true;
       backgroundMusic.current?.pause();
       diceRollSound.current?.pause();
       yahtzeeSound.current?.pause();
@@ -82,16 +89,20 @@ export default function GameBoard({
 
     const music = backgroundMusic.current;
     if (music) {
+      music.muted = false;
       music.volume = 0.2;
-      void music.play().catch(() => setAudioMuted(true));
+      void music.play().catch(() => {
+        music.muted = true;
+        setAudioMuted(true);
+      });
     }
   }
 
   return (
     <main className={styles.page}>
-      <audio ref={backgroundMusic} src="/audio/yahtzee_night.mp3" loop preload="auto" aria-hidden="true" />
+      <audio ref={backgroundMusic} src="/audio/yahtzee_night.mp3" loop preload="auto" muted={audioMuted} aria-hidden="true" />
       <YahtzeeCelebration game={game} />
-      <div className={`${styles.game} ${children ? styles.multiplayer : ""}`}>
+      <div className={`${styles.game} ${children ? styles.multiplayer : ""} ${singlePlayer ? styles.singlePlayer : ""}`}>
         <header className={styles.topbar}>
           <Link className={styles.brand} href="/" aria-label="Yahtzee home">
             <Image className={styles.brandIcon} src="/logo.svg" alt="" width={42} height={42} />
@@ -105,18 +116,22 @@ export default function GameBoard({
               <span>TURN</span>
               <strong>{finished ? 13 : turn}<small> / 13</small></strong>
             </div>
-            <div className={styles.headerStat}>
+            <div className={`${styles.headerStat} ${styles.headerTotal}`}>
               <span>TOTAL SCORE</span>
               <strong>{total}</strong>
             </div>
+            <Link className={`${styles.resetButton} ${styles.infoButton}`} href="/instructions" aria-label="How to play Yahtzee">
+              <FontAwesomeIcon icon={faCircleInfo} aria-hidden="true" />
+              <span>How to play</span>
+            </Link>
             <button
               type="button"
-              className={styles.resetButton}
               onClick={toggleAudio}
               aria-label={audioMuted ? "Unmute game audio" : "Mute game audio"}
               aria-pressed={!audioMuted}
+              className={`${styles.resetButton} ${styles.audioButton}`}
             >
-              {audioMuted ? "Unmute" : "Mute"}
+              <FontAwesomeIcon icon={audioMuted ? faVolumeXmark : faVolumeHigh} aria-hidden="true" />
             </button>
             {onReset ? (
               <button type="button" className={styles.resetButton} onClick={onReset}>New game</button>
@@ -129,13 +144,6 @@ export default function GameBoard({
         <div className={styles.workspace}>
           <section className={styles.playArea} aria-label="Dice and controls">
             <div className={styles.diceSection}>
-              <div className={styles.sectionHeading}>
-                <div>
-                  <p className={styles.eyebrow}>LET&apos;S PLAY</p>
-                  <h2>{heading}</h2>
-                </div>
-                <span className={styles.turnPill}>{finished ? "COMPLETE" : `ROUND ${turn} / 13`}</span>
-              </div>
               <div className={styles.board}>
                 <div className={styles.boardHeading}>
                   <span>THE ROLL</span>
@@ -176,7 +184,7 @@ export default function GameBoard({
                   </div>
                 </div>
               </div>
-              <p className={styles.instructions} aria-live="polite">{instructions}</p>
+              {!finished && <p className={styles.instructions} aria-live="polite">{instructions}</p>}
             </div>
           </section>
           <section className={styles.scoreArea} aria-labelledby="scorecard-title">
@@ -187,9 +195,13 @@ export default function GameBoard({
               </div>
               <span className={styles.scoreHint}>Choose a score<br />after rolling</span>
             </div>
-            {scoreControls}
-            <ScoreTable game={scoreGame} options={options} onScore={onScore} />
+            {scoreTable ?? <ScoreTable game={scoreGame} options={options} onScore={onScore} />}
           </section>
+          {finished && (
+            <div className={styles.gameCompleteOverlay} role="status" aria-live="polite">
+              <h2>{completionMessage}</h2>
+            </div>
+          )}
         </div>
       </div>
     </main>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import styles from "./Dialog.module.css";
 
 type Props = {
@@ -32,6 +34,9 @@ export default function Dialog({ open, title, description, children, actions, on
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
     >
+      <button className={styles.close} type="button" aria-label="Close dialog" onClick={onClose}>
+        <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+      </button>
       <h2 id={titleId} className={styles.title}>{title}</h2>
       {description && <p id={descriptionId} className={styles.description}>{description}</p>}
       {children}
