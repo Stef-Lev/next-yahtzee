@@ -199,7 +199,10 @@ export default function GameBoard({
           </section>
           {finished && (
             <div className={styles.gameCompleteOverlay} role="status" aria-live="polite">
-              <h2>{completionMessage}</h2>
+              <div className={styles.gameCompleteCard}>
+                <h2>{completionMessage}</h2>
+                <p><strong>{total}</strong> points</p>
+              </div>
             </div>
           )}
         </div>

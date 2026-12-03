@@ -158,18 +158,37 @@
   pointer-events: none;
 }
 
-.gameCompleteOverlay h2 {
-  margin: 0;
+.gameCompleteCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
   padding: 16px 24px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 14px;
   background: rgba(22, 42, 46, 0.94);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
   color: #fffaf0;
+  text-align: center;
+}
+
+.gameCompleteCard h2 {
+  margin: 0;
   font-family: Georgia, serif;
   font-size: clamp(24px, 5vw, 48px);
-  text-align: center;
   white-space: nowrap;
+}
+
+.gameCompleteCard p {
+  margin: 0;
+  color: rgba(255, 250, 240, 0.82);
+  font-size: clamp(16px, 2vw, 22px);
+}
+
+.gameCompleteCard strong {
+  color: #fffaf0;
+  font-size: 1.25em;
 }
 
 .playArea {
