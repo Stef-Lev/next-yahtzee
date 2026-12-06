@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
-import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import GameBoard from "../../components/GameBoard/GameBoard";
 import MultiplayerScoreTable from "../../components/MultiplayerScoreTable/MultiplayerScoreTable";
 import RematchDialog from "../../components/RematchDialog/RematchDialog";
 import Stepper from "../../components/Stepper/Stepper";
-import { avatars, type AvatarId, type Credentials, type LobbyPlayer, type RoomAction, type RoomState } from "../../utils/multiplayer";
+import type { Credentials, LobbyPlayer, RoomAction, RoomState } from "../../utils/multiplayer";
 import type { ClientEvents, ServerEvents } from "../../utils/socket-events";
 import { scoreOptions, totals } from "../../utils/yahtzee";
 import styles from "./page.module.css";
@@ -28,16 +27,15 @@ export default function Multiplayer() {
   const roomIdRef = useRef<string | null>(null);
   const tokenRef = useRef<string | null>(null);
   const outgoingChallengeRef = useRef<string | null>(null);
-  const incomingChallengeRef = useRef<{ challengeId: string; from: { name: string; avatar: AvatarId } } | null>(null);
-  const profileRef = useRef<{ name: string; avatar: AvatarId } | null>(null);
+  const incomingChallengeRef = useRef<{ challengeId: string; from: { name: string } } | null>(null);
+  const profileRef = useRef<{ name: string } | null>(null);
   const onlineModeRef = useRef(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
   const [name, setName] = useState("");
-  const [avatar, setAvatar] = useState<AvatarId>("woman-1");
   const [stage, setStage] = useState<LobbyStage>("profile");
   const [availablePlayers, setAvailablePlayers] = useState<LobbyPlayer[]>([]);
-  const [incomingChallenge, setIncomingChallenge] = useState<{ challengeId: string; from: { name: string; avatar: AvatarId } } | null>(null);
+  const [incomingChallenge, setIncomingChallenge] = useState<{ challengeId: string; from: { name: string } } | null>(null);
   const [outgoingChallengeId, setOutgoingChallengeId] = useState<string | null>(null);
   const [busyPlayerId, setBusyPlayerId] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
@@ -171,7 +169,7 @@ export default function Multiplayer() {
     const trimmedName = name.trim();
     if (!trimmedName) return;
     setName(trimmedName);
-    profileRef.current = { name: trimmedName, avatar };
+    profileRef.current = { name: trimmedName };
     setStage("choices");
     setError("");
   }
@@ -183,8 +181,8 @@ export default function Multiplayer() {
     setError("");
     try {
       const result = roomId
-        ? await connection.timeout(10000).emitWithAck("room:join", { roomId, name, avatar })
-        : await connection.timeout(10000).emitWithAck("room:create", { name, avatar });
+        ? await connection.timeout(10000).emitWithAck("room:join", { roomId, name })
+        : await connection.timeout(10000).emitWithAck("room:create", { name });
       if (!result.ok) {
         setError(result.error);
         return;
@@ -210,12 +208,12 @@ export default function Multiplayer() {
     setBusy(true);
     setError("");
     try {
-      const result = await connection.timeout(10000).emitWithAck("lobby:register", { name, avatar });
+      const result = await connection.timeout(10000).emitWithAck("lobby:register", { name });
       if (!result.ok) {
         setError(result.error);
         return;
       }
-      profileRef.current = { name, avatar };
+      profileRef.current = { name };
       onlineModeRef.current = true;
       setStage("online");
     } catch {
@@ -321,25 +319,10 @@ export default function Multiplayer() {
           {stage === "profile" && (
             <>
               <h1>Meet your game self</h1>
-              <p className={styles.description}>Choose a nickname and avatar before you join the lobby.</p>
+              <p className={styles.description}>Choose a nickname before you join the lobby.</p>
               <form onSubmit={continueProfile} className={styles.form}>
                 <label htmlFor="nickname">YOUR NICKNAME</label>
                 <input id="nickname" value={name} onChange={(event) => setName(event.target.value)} maxLength={20} required placeholder="What should we call you?" />
-                <span className={styles.avatarLabel}>CHOOSE AN AVATAR</span>
-                <div className={styles.avatarGrid} role="group" aria-label="Choose one of six avatars">
-                  {avatars.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      className={styles.avatarChoice}
-                      aria-label={option.label}
-                      aria-pressed={avatar === option.id}
-                      onClick={() => setAvatar(option.id)}
-                    >
-                      <Image src={`/avatars/${option.id}.svg`} width={48} height={48} alt="" />
-                    </button>
-                  ))}
-                </div>
                 <button type="submit" disabled={!name.trim()}>Continue</button>
               </form>
             </>
@@ -387,9 +370,6 @@ export default function Multiplayer() {
               <p className={styles.description}>Choose someone available to play. They’ll need to accept before the game starts.</p>
               {incomingChallenge && (
                 <section className={styles.challenge} aria-label="Incoming game request">
-                  <span className={styles.challengeAvatar} aria-hidden="true">
-                    <Image src={`/avatars/${incomingChallenge.from.avatar}.svg`} width={42} height={42} alt="" />
-                  </span>
                   <div className={styles.challengeText}>
                     <strong>{incomingChallenge.from.name} wants to play</strong>
                     <span>Would you like to start a game together?</span>
@@ -408,8 +388,8 @@ export default function Multiplayer() {
                 <ul className={styles.playerList}>
                   {availablePlayers.map((player) => (
                     <li key={player.id}>
-                      <span className={styles.playerAvatar} aria-hidden="true">
-                        <Image src={`/avatars/${player.avatar}.svg`} width={42} height={42} alt="" />
+                      <span className={styles.playerIcon} aria-hidden="true">
+                        <FontAwesomeIcon icon={faUser} />
                       </span>
                       <strong>{player.name}</strong>
                       <span className={styles.onlineStatus}>Available</span>
@@ -488,10 +468,7 @@ export default function Multiplayer() {
         <div className={styles.players}>
           {room.players.map((player, index) => (
             <div className={`${styles.player} ${room.currentPlayer === index && !room.finished ? styles.activePlayer : ""}`} key={index}>
-              <span className={styles.playerName}>
-                <Image src={`/avatars/${player.avatar}.svg`} width={20} height={20} alt="" />
-                {player.name}{index === credentials.player ? " (you)" : ""}
-              </span>
+              <span className={styles.playerName}>{player.name}{index === credentials.player ? " (you)" : ""}</span>
               <strong>{totals(player.game).total}</strong>
               <small>{player.connected ? "Online" : "Disconnected"}</small>
             </div>

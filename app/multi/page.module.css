@@ -36,19 +36,13 @@
 .form input, .invite input { min-width: 0; border: 1px solid #607c72; border-radius: 9px; background: #132d30; color: #f9f6ec; font: inherit; }
 .form input { padding: 14px; }
 .form input::placeholder { color: #93aa9e; }
-.form button:not(.avatarChoice), .invite button { border: 0; border-radius: 9px; background: #e5b47c; color: #1d3836; font: inherit; font-weight: 800; cursor: pointer; }
-.form button:not(.avatarChoice) { margin-top: 6px; padding: 14px; }
-.form button:not(.avatarChoice):disabled { opacity: .5; cursor: default; }
-.form button:not(.avatarChoice):hover:not(:disabled), .invite button:hover { background: #f5ca96; }
+.form button, .invite button { border: 0; border-radius: 9px; background: #e5b47c; color: #1d3836; font: inherit; font-weight: 800; cursor: pointer; }
+.form button { margin-top: 6px; padding: 14px; }
+.form button:disabled { opacity: .5; cursor: default; }
+.form button:hover:not(:disabled), .invite button:hover { background: #f5ca96; }
 .connection { margin: 18px 0 0; color: #a9c2b5; font-size: 12px; }
 .error, .roomError { color: #ffd2be; font-size: 13px; line-height: 1.5; }
-.avatarLabel { margin-top: 12px; color: #b7d0bc; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
-.avatarGrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; justify-items: center; margin-bottom: 8px; }
-.avatarChoice { display: grid; width: 56px; height: 56px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
-.avatarChoice[aria-pressed="true"] { outline: 2px solid #e5b47c; outline-offset: 2px; }
-.avatarChoice img { display: block; width: 52px; height: 52px; border-radius: 50%; transition: transform .15s ease; }
-.avatarChoice:hover img { transform: scale(1.06); }
-.avatarChoice:focus-visible, .playChoices button:focus-visible, .playerList button:focus-visible, .challenge button:focus-visible, .textButton:focus-visible {
+.playChoices button:focus-visible, .playerList button:focus-visible, .challenge button:focus-visible, .textButton:focus-visible {
   outline: 2px solid #f0c894;
   outline-offset: 3px;
 }
@@ -64,8 +58,8 @@
 .playChoices .textButton { margin-top: 4px; }
 .playerList { display: grid; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
 .playerList li { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #536e65; border-radius: 10px; background: #132d30; color: #f9f6ec; }
-.playerAvatar, .challengeAvatar { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; overflow: hidden; border-radius: 50%; background: #264943; }
-.playerAvatar img, .challengeAvatar img { width: 100%; height: 100%; }
+.playerIcon { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: #264943; color: #e5b47c; }
+.playerIcon svg { width: 17px; height: 17px; }
 .playerList li strong { overflow: hidden; flex: 1; text-overflow: ellipsis; }
 .onlineStatus { color: #a9c2b5; font-size: 11px; }
 .playerList button, .challenge button { padding: 9px 12px; border: 0; border-radius: 8px; background: #e5b47c; color: #1d3836; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -92,7 +86,6 @@
 .player, .waiting { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; min-width: 130px; padding: 9px 12px; border: 1px solid #57766a; border-radius: 9px; color: #f9f6ec; font-size: 12px; }
 .activePlayer { border-color: #e5b47c; background: rgba(229, 180, 124, .1); }
 .playerName { overflow-wrap: anywhere; font-weight: 700; }
-.playerName img { margin-right: 5px; vertical-align: middle; }
 .player strong { color: #e5b47c; }
 .player small { grid-column: 1 / -1; color: #adc8ba; font-size: 10px; }
 .waiting { display: flex; align-items: center; border-style: dashed; color: #b7ccc2; }

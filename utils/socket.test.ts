@@ -53,7 +53,7 @@ test("Socket.IO synchronizes a room and rejects out-of-turn actions", async (t) 
   assert.equal(bobRoll.ok, true);
 });
 
-test("online players can request and accept a match with their selected profiles", async (t) => {
+test("online players can request and accept a match using usernames", async (t) => {
   const server = createServer((request, response) => {
     if (request.url === "/api/socket") socketHandler(request as NextApiRequest, response as NextApiResponse);
     else response.writeHead(404).end();
@@ -79,7 +79,7 @@ test("online players can request and accept a match with their selected profiles
 
   const alice = await connect();
   const bob = await connect();
-  assert.equal((await alice.timeout(5000).emitWithAck("lobby:register", { name: "Alice", avatar: "woman-2" })).ok, true);
+  assert.equal((await alice.timeout(5000).emitWithAck("lobby:register", { name: "Alice" })).ok, true);
   const bobRoster = new Promise<Parameters<ServerEvents["lobby:players"]>[0]>((resolve) => {
     const waitForBob = (players: Parameters<ServerEvents["lobby:players"]>[0]) => {
       if (players.some((player) => player.name === "Bob")) resolve(players);
@@ -87,12 +87,9 @@ test("online players can request and accept a match with their selected profiles
     };
     bob.once("lobby:players", waitForBob);
   });
-  assert.equal((await bob.timeout(5000).emitWithAck("lobby:register", { name: "Bob", avatar: "man-3" })).ok, true);
+  assert.equal((await bob.timeout(5000).emitWithAck("lobby:register", { name: "Bob" })).ok, true);
   const roster = await bobRoster;
-  assert.deepEqual(roster.map(({ name, avatar }) => ({ name, avatar })), [
-    { name: "Alice", avatar: "woman-2" },
-    { name: "Bob", avatar: "man-3" },
-  ]);
+  assert.deepEqual(roster.map(({ name }) => name), ["Alice", "Bob"]);
 
   const cancelledRequest = new Promise<Parameters<ServerEvents["lobby:incoming-challenge"]>[0]>((resolve) => {
     bob.once("lobby:incoming-challenge", resolve);
@@ -139,8 +136,5 @@ test("online players can request and accept a match with their selected profiles
   assert.equal(aliceSeat.roomId, bobSeat.roomId);
   assert.equal(aliceSeat.player, 0);
   assert.equal(bobSeat.player, 1);
-  assert.deepEqual(state.players.map(({ name, avatar }) => ({ name, avatar })), [
-    { name: "Alice", avatar: "woman-2" },
-    { name: "Bob", avatar: "man-3" },
-  ]);
+  assert.deepEqual(state.players.map(({ name }) => name), ["Alice", "Bob"]);
 });

@@ -13,16 +13,7 @@ import {
 } from "./yahtzee";
 
 export type PlayerIndex = 0 | 1;
-export const avatars = [
-  { id: "woman-1", label: "Woman with long blonde hair" },
-  { id: "woman-2", label: "Woman with mid-length brunette hair" },
-  { id: "woman-3", label: "Woman with curly ginger hair" },
-  { id: "man-1", label: "Man with black hair and glasses" },
-  { id: "man-2", label: "Man with black hair and no glasses" },
-  { id: "man-3", label: "Man with ginger hair, beard, and glasses" },
-] as const;
-export type AvatarId = (typeof avatars)[number]["id"];
-export type PlayerProfile = { name: string; avatar: AvatarId };
+export type PlayerProfile = { name: string };
 export type LobbyPlayer = PlayerProfile & { id: string };
 export type RoomPlayer = PlayerProfile & { game: Game; connected: boolean };
 export type RoomState = {
@@ -59,20 +50,16 @@ function nickname(value: unknown): string {
   return value.trim();
 }
 
-export function normalizeProfile(name: unknown, avatar: unknown): PlayerProfile {
+export function normalizeProfile(name: unknown): PlayerProfile {
   const playerName = nickname(name);
-  const avatarId = avatars.find((item) => item.id === (avatar === undefined ? "woman-1" : avatar))?.id;
-  if (!avatarId) {
-    throw new RoomError("Choose one of the available avatars.");
-  }
-  return { name: playerName, avatar: avatarId };
+  return { name: playerName };
 }
 
 export class RoomStore {
   private rooms = new Map<string, Room>();
 
-  create(name: unknown, socketId: string, avatar?: unknown): Credentials {
-    const profile = normalizeProfile(name, avatar);
+  create(name: unknown, socketId: string): Credentials {
+    const profile = normalizeProfile(name);
     const room: Room = {
       id: randomBytes(16).toString("hex"),
       seats: [{ ...profile, game: newGame(), connected: true, token: randomBytes(24).toString("hex"), socketId }],
@@ -84,7 +71,7 @@ export class RoomStore {
     return { roomId: room.id, token: room.seats[0].token, player: 0 };
   }
 
-  join(id: unknown, name: unknown, token: unknown, socketId: string, avatar?: unknown): Credentials {
+  join(id: unknown, name: unknown, token: unknown, socketId: string): Credentials {
     if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id)) throw new RoomError("Invalid invite link.");
     const room = this.rooms.get(id);
     if (!room) throw new RoomError("This room no longer exists. Ask for a new invite.");
@@ -103,7 +90,7 @@ export class RoomStore {
       return { roomId: id, token: seat.token, player: index === 0 ? 0 : 1 };
     }
     if (room.seats.length === 2) throw new RoomError("This room already has two players.");
-    const seat: Seat = { ...normalizeProfile(name, avatar), game: newGame(), connected: true, token: randomBytes(24).toString("hex"), socketId };
+    const seat: Seat = { ...normalizeProfile(name), game: newGame(), connected: true, token: randomBytes(24).toString("hex"), socketId };
     room.seats.push(seat);
     room.lastEmptyAt = null;
     return { roomId: id, token: seat.token, player: 1 };
@@ -114,7 +101,7 @@ export class RoomStore {
     if (!room) throw new RoomError("This room no longer exists.");
     return {
       id: room.id,
-      players: room.seats.map(({ name, avatar, game, connected }) => ({ name, avatar, game, connected })),
+      players: room.seats.map(({ name, game, connected }) => ({ name, game, connected })),
       currentPlayer: room.currentPlayer,
       finished: room.seats.length === 2 && room.seats.every((seat) => isGameOver(seat.game)),
       rematchSuggestions: [...room.rematchSuggestions],

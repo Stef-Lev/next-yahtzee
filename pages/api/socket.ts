@@ -55,7 +55,7 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
         try {
           if (client.data.credentials) throw new RoomError("You are already in a game.");
           if (pendingBySocket.has(client.id)) throw new RoomError("Finish your current player request first.");
-          const profile = normalizeProfile(input?.name, input?.avatar);
+          const profile = normalizeProfile(input?.name);
           profiles.set(client.id, { id: client.id, ...profile });
           reply({ ok: true, value: null });
           broadcastLobby();
@@ -67,7 +67,7 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
       client.on("lobby:challenge", (input, reply) => {
         if (typeof reply !== "function") return;
         try {
-          if (!profiles.has(client.id)) throw new RoomError("Choose your name and avatar first.");
+          if (!profiles.has(client.id)) throw new RoomError("Choose your name first.");
           const targetId = input?.targetId;
           const target = typeof targetId === "string" ? io.sockets.sockets.get(targetId) : undefined;
           if (!target || !profiles.has(target.id) || target.data.credentials) {
@@ -79,7 +79,7 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
           }
           const challengeId = randomBytes(16).toString("hex");
           const fromProfile = profiles.get(client.id);
-          if (!fromProfile) throw new RoomError("Choose your name and avatar first.");
+          if (!fromProfile) throw new RoomError("Choose your name first.");
           const timeout = setTimeout(() => {
             const expired = clearChallenge(challengeId);
             if (!expired) return;
@@ -93,7 +93,7 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
           reply({ ok: true, value: { challengeId } });
           target.emit("lobby:incoming-challenge", {
             challengeId,
-            from: { name: fromProfile.name, avatar: fromProfile.avatar },
+            from: { name: fromProfile.name },
           });
           broadcastLobby();
         } catch (error) {
@@ -141,8 +141,8 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
             return;
           }
 
-          const hostSeat = rooms.create(fromProfile.name, from.id, fromProfile.avatar);
-          const guestSeat = rooms.join(hostSeat.roomId, toProfile.name, undefined, client.id, toProfile.avatar);
+          const hostSeat = rooms.create(fromProfile.name, from.id);
+          const guestSeat = rooms.join(hostSeat.roomId, toProfile.name, undefined, client.id);
           from.data.credentials = hostSeat;
           client.data.credentials = guestSeat;
           profiles.delete(from.id);
@@ -163,7 +163,7 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
         try {
           if (client.data.credentials) throw new RoomError("You are already in a room.");
           if (pendingBySocket.has(client.id)) throw new RoomError("Cancel your player request before creating a room.");
-          const credentials = rooms.create(input?.name, client.id, input?.avatar);
+          const credentials = rooms.create(input?.name, client.id);
           client.data.credentials = credentials;
           profiles.delete(client.id);
           await client.join(credentials.roomId);
@@ -180,7 +180,7 @@ export default function socketHandler(_req: NextApiRequest, res: NextApiResponse
         try {
           if (client.data.credentials) throw new RoomError("You are already in a room.");
           if (pendingBySocket.has(client.id)) throw new RoomError("Cancel your player request before joining a room.");
-          const credentials = rooms.join(input?.roomId, input?.name, input?.token, client.id, input?.avatar);
+          const credentials = rooms.join(input?.roomId, input?.name, input?.token, client.id);
           client.data.credentials = credentials;
           profiles.delete(client.id);
           for (const other of Array.from(io.sockets.sockets.values())) {

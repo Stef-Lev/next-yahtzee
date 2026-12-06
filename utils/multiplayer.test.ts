@@ -5,19 +5,18 @@ import { categories, scoreOptions } from "./yahtzee";
 
 test("invite rooms have two seats and keep player tokens private", () => {
   const rooms = new RoomStore();
-  const host = rooms.create("  Alice  ", "socket-a", "man-2");
+  const host = rooms.create("  Alice  ", "socket-a");
   assert.equal(rooms.state(host.roomId).players[0].name, "Alice");
-  assert.equal(rooms.state(host.roomId).players[0].avatar, "man-2");
+  assert.equal("avatar" in rooms.state(host.roomId).players[0], false);
   assert.throws(() => rooms.join(host.roomId, "Bob", "wrong", "socket-b"), /session/);
-  const guest = rooms.join(host.roomId, "Bob", undefined, "socket-b", "woman-3");
+  const guest = rooms.join(host.roomId, "Bob", undefined, "socket-b");
   assert.equal(guest.player, 1);
-  assert.equal(rooms.state(host.roomId).players[1].avatar, "woman-3");
+  assert.deepEqual(rooms.state(host.roomId).players.map((player) => player.name), ["Alice", "Bob"]);
   assert.throws(() => rooms.join(host.roomId, "Carol", undefined, "socket-c"), /two players/);
   assert.ok(!JSON.stringify(rooms.state(host.roomId)).includes(host.token));
   assert.ok(!JSON.stringify(rooms.state(host.roomId)).includes(guest.token));
   assert.throws(() => rooms.join("invalid", "Bob", undefined, "socket-b"), /invite/);
   assert.throws(() => rooms.create(" ".repeat(2), "socket-c"), /nickname/);
-  assert.throws(() => rooms.create("Alice", "socket-c", "not-an-avatar"), /avatar/);
 });
 
 test("enforces turns, connected players and server-side scoring", () => {

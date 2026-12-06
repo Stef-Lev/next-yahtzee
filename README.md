@@ -27,7 +27,7 @@ Run `npm test` for the scoring and turn-rule tests, and `npm run lint` for linti
 
 ## Multiplayer
 
-Choose **Play multiplayer**, select a nickname and one of six avatars, then either create a private room to share with a friend or browse available online players and send a game request. Requests must be accepted before a game starts; no account is required. Players take turns with separate scorecards, and the game pauses if either player disconnects. Refreshing or returning to the room in the same browser tab restores that player's seat. A finished game shows the winner or a tie.
+Choose **Play multiplayer**, enter a nickname, then either create a private room to share with a friend or browse available online players and send a game request. Requests must be accepted before a game starts; no account is required. Players take turns with separate scorecards, and the game pauses if either player disconnects. Refreshing or returning to the room in the same browser tab restores that player's seat. A finished game shows the winner or a tie.
 
 The invite link grants access to the open seat, so share it only with the intended player. Player seat credentials are kept in the browser tab's session storage; closing the tab can prevent rejoining that seat. Rooms are stored in server memory, are lost on server restart, and expire 24 hours after both players disconnect.
 
