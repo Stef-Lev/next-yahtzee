@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import LinkCard from "../components/LinkCard/LinkCard";
 import { faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import styles from "./page.module.css";
@@ -24,24 +25,22 @@ export default function Home() {
           <p>Roll the dice, make your move, and see where the game takes you.</p>
         </div>
         <section className={styles.modes} aria-label="Choose a game mode">
-          <Link className={styles.mode} href="/single">
-            <span className={styles.icon} aria-hidden="true">01</span>
-            <span className={styles.modeContent}>
-              <span className={styles.modeTag}>JUST YOU & THE DICE</span>
-              <strong>Play solo</strong>
-              <span>Take your time and chase your best score.</span>
-            </span>
-            <span className={styles.arrow} aria-hidden="true">↗</span>
-          </Link>
-          <Link className={`${styles.mode} ${styles.multi}`} href="/multi">
-            <span className={styles.icon} aria-hidden="true">02</span>
-            <span className={styles.modeContent}>
-              <span className={styles.modeTag}>BETTER TOGETHER</span>
-              <strong>Play multiplayer</strong>
-              <span>Share a link with a friend or find someone online.</span>
-            </span>
-            <span className={styles.arrow} aria-hidden="true">↗</span>
-          </Link>
+          <LinkCard
+            href="/single"
+            mode="dark"
+            aboveTitle="JUST YOU & THE DICE"
+            title="Play solo"
+            subtitle="Take your time and chase your best score."
+            orderNumber="01"
+          />
+          <LinkCard
+            href="/multi"
+            mode="light"
+            aboveTitle="BETTER TOGETHER"
+            title="Play multiplayer"
+            subtitle="Share a link with a friend or find someone online."
+            orderNumber="02"
+          />
         </section>
         <p className={styles.footer}>FIVE DICE &nbsp; · &nbsp; THIRTEEN ROUNDS &nbsp; · &nbsp; ENDLESS POSSIBILITIES</p>
       </div>
