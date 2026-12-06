@@ -392,8 +392,20 @@
   text-decoration: none;
 }
 
+.leaveButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .homeLink:hover,
-.homeLink:focus-visible {
+.homeLink:focus-visible,
+.leaveButton:hover,
+.leaveButton:focus-visible {
   color: #fff;
 }
 

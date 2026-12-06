@@ -24,13 +24,14 @@ type Props = {
   onHold: (id: number) => void;
   onScore: (category: Category) => void;
   onReset?: () => void;
+  onLeave?: () => void;
   scoreTable?: ReactNode;
   children?: ReactNode;
 };
 
 export default function GameBoard({
   game, scoreGame, canPlay, finished, completionMessage, singlePlayer = false, instructions,
-  onRoll, onHold, onScore, onReset, scoreTable, children,
+  onRoll, onHold, onScore, onReset, onLeave, scoreTable, children,
 }: Props) {
   const [audioMuted, setAudioMuted] = useState(false);
   const backgroundMusic = useRef<HTMLAudioElement | null>(null);
@@ -131,6 +132,8 @@ export default function GameBoard({
             </button>
             {onReset ? (
               <button type="button" className={styles.resetButton} onClick={onReset}>New game</button>
+            ) : onLeave ? (
+              <button type="button" className={`${styles.homeLink} ${styles.leaveButton}`} onClick={onLeave}>Leave room</button>
             ) : (
               <Link className={styles.homeLink} href="/">Leave room</Link>
             )}

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { io, type Socket } from "socket.io-client";
 import { faArrowLeft, faUser } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Dialog from "../../components/Dialog/Dialog";
 import GameBoard from "../../components/GameBoard/GameBoard";
 import MultiplayerScoreTable from "../../components/MultiplayerScoreTable/MultiplayerScoreTable";
 import RematchDialog from "../../components/RematchDialog/RematchDialog";
@@ -23,6 +25,7 @@ const multiplayerSteps = [
 ] as const;
 
 export default function Multiplayer() {
+  const router = useRouter();
   const socket = useRef<GameSocket | null>(null);
   const roomIdRef = useRef<string | null>(null);
   const tokenRef = useRef<string | null>(null);
@@ -46,6 +49,7 @@ export default function Multiplayer() {
   const [copied, setCopied] = useState(false);
   const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [room, setRoom] = useState<RoomState | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -445,55 +449,76 @@ export default function Multiplayer() {
   }
 
   return (
-    <GameBoard
-      game={activePlayer.game}
-      scoreGame={ownPlayer.game}
-      canPlay={canPlay}
-      finished={room.finished}
-      completionMessage={completionMessage}
-      instructions={instructions}
-      onRoll={() => act({ type: "roll" })}
-      onHold={(id) => act({ type: "hold", id })}
-      onScore={(category) => act({ type: "score", category })}
-      scoreTable={
-        <MultiplayerScoreTable
-          ownPlayer={ownPlayer}
-          opponent={otherPlayer ?? null}
-          options={canPlay ? scoreOptions(ownPlayer.game) : {}}
-          onScore={(category) => act({ type: "score", category })}
-        />
-      }
-    >
-      <div className={styles.roomBar}>
-        <div className={styles.players}>
-          {room.players.map((player, index) => (
-            <div className={`${styles.player} ${room.currentPlayer === index && !room.finished ? styles.activePlayer : ""}`} key={index}>
-              <span className={styles.playerName}>{player.name}{index === credentials.player ? " (you)" : ""}</span>
-              <strong>{totals(player.game).total}</strong>
-              <small>{player.connected ? "Online" : "Disconnected"}</small>
-            </div>
-          ))}
-          {room.players.length < 2 && <div className={styles.waiting}>Waiting for a friend…</div>}
-        </div>
-        <div className={styles.invite}>
-          <label htmlFor="invite-link">INVITE LINK</label>
-          <div>
-            <input id="invite-link" value={invite} readOnly onFocus={(event) => event.target.select()} />
-            <button type="button" onClick={copyInvite}>{copied ? "Copied" : "Copy"}</button>
-          </div>
-        </div>
-        {room.finished && (
-          <RematchDialog
-            finished={room.finished}
-            ownSuggested={ownRematchSuggested}
-            otherSuggested={otherRematchSuggested}
-            otherPlayerName={otherPlayer.name}
-            disabled={!connected || !sessionReady}
-            onSuggest={() => act({ type: "rematch" })}
+    <>
+      <GameBoard
+        game={activePlayer.game}
+        scoreGame={ownPlayer.game}
+        canPlay={canPlay}
+        finished={room.finished}
+        completionMessage={completionMessage}
+        instructions={instructions}
+        onRoll={() => act({ type: "roll" })}
+        onHold={(id) => act({ type: "hold", id })}
+        onScore={(category) => act({ type: "score", category })}
+        onLeave={() => setConfirmLeave(true)}
+        scoreTable={
+          <MultiplayerScoreTable
+            ownPlayer={ownPlayer}
+            opponent={otherPlayer ?? null}
+            options={canPlay ? scoreOptions(ownPlayer.game) : {}}
+            onScore={(category) => act({ type: "score", category })}
           />
-        )}
-        {error && <p className={styles.roomError} role="alert">{error}</p>}
-      </div>
-    </GameBoard>
+        }
+      >
+        <div className={styles.roomBar}>
+          <div className={styles.players}>
+            {room.players.map((player, index) => (
+              <div className={`${styles.player} ${room.currentPlayer === index && !room.finished ? styles.activePlayer : ""}`} key={index}>
+                <span className={styles.playerName}>{player.name}{index === credentials.player ? " (you)" : ""}</span>
+                <strong>{totals(player.game).total}</strong>
+                <small>{player.connected ? "Online" : "Disconnected"}</small>
+              </div>
+            ))}
+            {room.players.length < 2 && <div className={styles.waiting}>Waiting for a friend…</div>}
+          </div>
+          <div className={styles.invite}>
+            <label htmlFor="invite-link">INVITE LINK</label>
+            <div>
+              <input id="invite-link" value={invite} readOnly onFocus={(event) => event.target.select()} />
+              <button type="button" onClick={copyInvite}>{copied ? "Copied" : "Copy"}</button>
+            </div>
+          </div>
+          {room.finished && (
+            <RematchDialog
+              finished={room.finished}
+              ownSuggested={ownRematchSuggested}
+              otherSuggested={otherRematchSuggested}
+              otherPlayerName={otherPlayer.name}
+              disabled={!connected || !sessionReady}
+              onSuggest={() => act({ type: "rematch" })}
+            />
+          )}
+          {error && <p className={styles.roomError} role="alert">{error}</p>}
+        </div>
+      </GameBoard>
+      <Dialog
+        open={confirmLeave}
+        title="Leave this room?"
+        description="Your opponent will see you as disconnected. You can rejoin later using the room link."
+        onClose={() => setConfirmLeave(false)}
+        actions={
+          <>
+            <button type="button" onClick={() => setConfirmLeave(false)}>Stay in room</button>
+            <button
+              type="button"
+              data-variant="primary"
+              onClick={() => router.push("/")}
+            >
+              Leave room
+            </button>
+          </>
+        }
+      />
+    </>
   );
 }
