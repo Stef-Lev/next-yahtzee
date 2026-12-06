@@ -42,8 +42,7 @@
   margin: clamp(32px, 6vh, 58px) 0 26px;
 }
 
-.eyebrow,
-.cardLabel {
+.eyebrow {
   margin: 0;
   color: #d6aa73;
   font-size: 10px;
@@ -74,29 +73,8 @@
   gap: 16px;
 }
 
-.card {
-  padding: clamp(18px, 2.5vw, 28px);
-  border: 1px solid #fffdf6;
-  border-radius: 16px;
-  background: #f5f2e9;
-  color: #314c42;
-}
-
-.card h2 {
-  margin: 8px 0 14px;
-  color: #243f3d;
-  font-family: Georgia, serif;
-  font-size: clamp(22px, 2.5vw, 28px);
-  line-height: 1.15;
-}
-
-.cardLabel {
-  color: #ac7850;
-}
-
 .description,
-.bonusNote,
-.bonusCard > p:last-child {
+.extraYahtzee > p:last-child {
   color: #61776c;
   font-size: 13px;
   line-height: 1.55;
@@ -115,10 +93,10 @@
 }
 
 .scoreList li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: 24px minmax(90px, .8fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 8px;
   padding: 9px 0;
   border-bottom: 1px solid #deded3;
   font-size: 12px;
@@ -130,35 +108,24 @@
 }
 
 .scoreList strong {
-  flex: 0 0 auto;
   color: #294d40;
 }
 
 .scoreList span {
-  max-width: 64%;
   color: #61776c;
-  text-align: right;
 }
 
-.bonusNote {
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: #dce5dc;
-  color: #34594d;
-  font-weight: 700;
+.scoreSymbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a665a;
 }
 
-.turnCard,
-.bonusCard {
-  border-color: #536e65;
-  background: #1d383b;
-  color: #e8f1ec;
-}
-
-.turnCard h2,
-.bonusCard h2 {
-  color: #fffaf0;
+.scoreSymbol svg {
+  display: block;
+  width: 24px;
+  height: 24px;
 }
 
 .turnCard ol {
@@ -176,16 +143,30 @@
   font-weight: 800;
 }
 
-.bonusCard {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.extraYahtzee {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #deded3;
 }
 
-.bonusCard > p:last-child {
-  max-width: 620px;
+.extraLabel {
+  margin: 0 0 6px;
+  color: #ac7850;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+
+.extraYahtzee h3 {
+  margin: 0 0 8px;
+  color: #243f3d;
+  font-family: Georgia, serif;
+  font-size: 20px;
+}
+
+.extraYahtzee > p:last-child {
   margin: 0;
-  color: #b7cfc2;
+  color: #61776c;
 }
 
 .footer {

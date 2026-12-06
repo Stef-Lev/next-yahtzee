@@ -118,17 +118,6 @@
   padding: 0;
 }
 
-.infoButton {
-  display: inline-flex;
-  height: 42px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.infoButton svg { width: 16px; height: 16px; }
 .audioButton svg { width: 18px; height: 18px; }
 
 .resetButton:hover,
@@ -445,7 +434,6 @@
   .singlePlayer .headerStat { display: none; }
   .resetButton { height: 34px; padding: 6px; font-size: 11px; white-space: nowrap; }
   .audioButton { width: 34px; height: 34px; padding: 0; }
-  .infoButton { height: 34px; gap: 5px; padding: 0 8px; font-size: 10px; }
   .homeLink { font-size: 11px; white-space: nowrap; }
   .workspace {
     grid-template-columns: 1fr;

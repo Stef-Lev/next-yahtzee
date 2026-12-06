@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { faCircleInfo, faVolumeHigh, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
+import { faVolumeHigh, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { ReactNode } from "react";
 import Die from "../Die/Die";
@@ -120,10 +120,6 @@ export default function GameBoard({
               <span>TOTAL SCORE</span>
               <strong>{total}</strong>
             </div>
-            <Link className={`${styles.resetButton} ${styles.infoButton}`} href="/instructions" aria-label="How to play Yahtzee">
-              <FontAwesomeIcon icon={faCircleInfo} aria-hidden="true" />
-              <span>How to play</span>
-            </Link>
             <button
               type="button"
               onClick={toggleAudio}
