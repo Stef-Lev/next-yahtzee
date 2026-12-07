@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import ScoreSymbol, { type SummaryIconKind } from "../../components/ScoreSymbol/ScoreSymbol";
+import ScoreRuleList from "../../components/ScoreRuleList/ScoreRuleList";
+import type { SummaryIconKind } from "../../components/ScoreSymbol/ScoreSymbol";
 import TutorialCard from "../../components/TutorialCard/TutorialCard";
 import type { Category } from "../../utils/yahtzee";
 import styles from "./page.module.css";
@@ -63,39 +64,15 @@ export default function Instructions() {
 
           <TutorialCard aboveTitle="UPPER SECTION" title="Ones through sixes" mode="light">
             <p className={styles.description}>Add together every die showing the selected number.</p>
-            <ul className={styles.scoreList}>
-              {upperScores.map(({ category, label, explanation }) => (
-                <li key={category}>
-                  <span className={styles.scoreSymbol} aria-hidden="true"><ScoreSymbol category={category} /></span>
-                  <strong>{label}</strong>
-                  <span>{explanation}</span>
-                </li>
-              ))}
-            </ul>
+            <ScoreRuleList items={upperScores} />
           </TutorialCard>
 
           <TutorialCard aboveTitle="LOWER SECTION" title="Dice combinations" mode="light">
-            <ul className={styles.scoreList}>
-              {lowerScores.map(({ category, label, explanation }) => (
-                <li key={category}>
-                  <span className={styles.scoreSymbol} aria-hidden="true"><ScoreSymbol category={category} /></span>
-                  <strong>{label}</strong>
-                  <span>{explanation}</span>
-                </li>
-              ))}
-            </ul>
+            <ScoreRuleList items={lowerScores} />
           </TutorialCard>
 
           <TutorialCard aboveTitle="SCORECARD TOTALS" title="Reading the symbols" mode="light">
-            <ul className={styles.scoreList}>
-              {summaryScores.map(({ icon, label, explanation }) => (
-                <li key={icon}>
-                  <span className={styles.scoreSymbol} aria-hidden="true"><ScoreSymbol summary={icon} /></span>
-                  <strong>{label}</strong>
-                  <span>{explanation}</span>
-                </li>
-              ))}
-            </ul>
+            <ScoreRuleList items={summaryScores} />
             <div className={styles.extraYahtzee}>
               <p className={styles.extraLabel}>EXTRA YAHTZEE</p>
               <h3>Roll five of a kind again?</h3>

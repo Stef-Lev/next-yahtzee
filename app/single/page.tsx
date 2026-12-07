@@ -6,6 +6,7 @@ import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import CpuGame from "./CpuGame";
 import SoloGame from "./SoloGame";
+import SelectionCard from "../../components/SelectionCard/SelectionCard";
 import type { CpuDifficulty } from "../../utils/yahtzee-cpu";
 import styles from "./page.module.css";
 
@@ -51,16 +52,18 @@ export default function SinglePlayer() {
             <h1>Just you<br />or face the <em>CPU?</em></h1>
             <p className={styles.intro}>Play at your own pace, or take on a computer opponent in a full match.</p>
             <div className={styles.choices} aria-label="Choose a single-player mode">
-              <button type="button" className={styles.choice} onClick={() => setScreen("solo")}>
-                <span className={styles.choiceNumber}>01</span>
-                <strong>Just you</strong>
-                <span>Play solo and chase your best score.</span>
-              </button>
-              <button type="button" className={styles.choice} onClick={() => setScreen("difficulty")}>
-                <span className={styles.choiceNumber}>02</span>
-                <strong>Against CPU</strong>
-                <span>Play a head-to-head match with a CPU opponent.</span>
-              </button>
+              <SelectionCard
+                number="01"
+                title="Just you"
+                description="Play solo and chase your best score."
+                onClick={() => setScreen("solo")}
+              />
+              <SelectionCard
+                number="02"
+                title="Against CPU"
+                description="Play a head-to-head match with a CPU opponent."
+                onClick={() => setScreen("difficulty")}
+              />
             </div>
           </>
         ) : (
@@ -70,19 +73,16 @@ export default function SinglePlayer() {
             <p className={styles.intro}>Pick a CPU level. You can start a fresh match at another difficulty whenever you like.</p>
             <div className={`${styles.choices} ${styles.difficulties}`} aria-label="CPU difficulty">
               {difficulties.map(({ level, number, description }) => (
-                <button
+                <SelectionCard
                   key={level}
-                  type="button"
-                  className={styles.choice}
+                  number={number}
+                  title={level[0].toUpperCase() + level.slice(1)}
+                  description={description}
                   onClick={() => {
                     setDifficulty(level);
                     setScreen("cpu");
                   }}
-                >
-                  <span className={styles.choiceNumber}>{number}</span>
-                  <strong>{level[0].toUpperCase() + level.slice(1)}</strong>
-                  <span>{description}</span>
-                </button>
+                />
               ))}
             </div>
           </>
