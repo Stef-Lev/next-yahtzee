@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { faVolumeHigh, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
+import { faGear, faVolumeHigh, faVolumeXmark, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { ReactNode } from "react";
 import Die from "../Die/Die";
@@ -11,6 +11,66 @@ import ScoreTable from "../ScoreTable/ScoreTable";
 import YahtzeeCelebration from "../YahtzeeCelebration/YahtzeeCelebration";
 import { categories, isNewYahtzeeRoll, scoreOptions, totals, type Category, type Game } from "../../utils/yahtzee";
 import styles from "./GameBoard.module.css";
+
+type AudioSettings = {
+  musicVolume: number;
+  effectsVolume: number;
+  lastMusicVolume: number;
+  lastEffectsVolume: number;
+};
+
+type StoredAudioSettings = Pick<AudioSettings, "musicVolume" | "effectsVolume"> &
+  Partial<Pick<AudioSettings, "lastMusicVolume" | "lastEffectsVolume">> & {
+  musicMuted?: boolean;
+  effectsMuted?: boolean;
+};
+
+const defaultAudioSettings: AudioSettings = {
+  musicVolume: 20,
+  effectsVolume: 100,
+  lastMusicVolume: 20,
+  lastEffectsVolume: 100,
+};
+
+function isValidVolume(volume: unknown): volume is number {
+  return typeof volume === "number" && Number.isFinite(volume) && volume >= 0 && volume <= 100;
+}
+
+function isAudioSettings(value: unknown): value is StoredAudioSettings {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("musicVolume" in value) || !("effectsVolume" in value)) return false;
+  const validVolumes = isValidVolume(value.musicVolume) && isValidVolume(value.effectsVolume) &&
+    (!("lastMusicVolume" in value) || isValidVolume(value.lastMusicVolume)) &&
+    (!("lastEffectsVolume" in value) || isValidVolume(value.lastEffectsVolume));
+  const validMuteSettings = (!("musicMuted" in value) || typeof value.musicMuted === "boolean") &&
+    (!("effectsMuted" in value) || typeof value.effectsMuted === "boolean");
+  return validVolumes && validMuteSettings;
+}
+
+function getAudioSettings(): AudioSettings {
+  if (typeof window === "undefined") return defaultAudioSettings;
+  try {
+    const stored = window.localStorage.getItem("yahtzee-audio-settings");
+    if (stored) {
+      const parsed: unknown = JSON.parse(stored);
+      if (isAudioSettings(parsed)) {
+        return {
+          musicVolume: parsed.musicMuted ? 0 : parsed.musicVolume,
+          effectsVolume: parsed.effectsMuted ? 0 : parsed.effectsVolume,
+          lastMusicVolume: parsed.lastMusicVolume && parsed.lastMusicVolume > 0
+            ? parsed.lastMusicVolume
+            : parsed.musicVolume || 50,
+          lastEffectsVolume: parsed.lastEffectsVolume && parsed.lastEffectsVolume > 0
+            ? parsed.lastEffectsVolume
+            : parsed.effectsVolume || 50,
+        };
+      }
+    }
+  } catch (error) {
+    console.error("Could not load saved audio settings", error);
+  }
+  return defaultAudioSettings;
+}
 
 type Props = {
   game: Game;
@@ -33,75 +93,134 @@ export default function GameBoard({
   game, scoreGame, canPlay, finished, completionMessage, singlePlayer = false, instructions,
   onRoll, onHold, onScore, onReset, onLeave, scoreTable, children,
 }: Props) {
-  const [audioMuted, setAudioMuted] = useState(false);
+  const [audioSettings, setAudioSettings] = useState(getAudioSettings);
+  const { musicVolume, effectsVolume, lastMusicVolume, lastEffectsVolume } = audioSettings;
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const backgroundMusic = useRef<HTMLAudioElement | null>(null);
   const diceRollSound = useRef<HTMLAudioElement | null>(null);
   const yahtzeeSound = useRef<HTMLAudioElement | null>(null);
+  const settingsButton = useRef<HTMLButtonElement | null>(null);
+  const closeSettingsButton = useRef<HTMLButtonElement | null>(null);
+  const musicStarted = useRef(false);
   const previousGame = useRef(game);
   const turn = categories.filter((category) => game.scores[category] !== null).length + 1;
   const heldCount = game.dice.filter((die) => die.held).length;
   const total = totals(scoreGame).total;
   const options = canPlay && scoreGame === game ? scoreOptions(game) : {};
 
+  function updateMusicVolume(volume: number) {
+    setAudioSettings((settings) => ({
+      ...settings,
+      musicVolume: volume,
+      lastMusicVolume: volume > 0 ? volume : settings.lastMusicVolume,
+    }));
+  }
+
+  function updateEffectsVolume(volume: number) {
+    setAudioSettings((settings) => ({
+      ...settings,
+      effectsVolume: volume,
+      lastEffectsVolume: volume > 0 ? volume : settings.lastEffectsVolume,
+    }));
+    for (const sound of [diceRollSound.current, yahtzeeSound.current]) {
+      if (!sound) continue;
+      sound.volume = volume / 100;
+      if (volume === 0) sound.pause();
+    }
+  }
+
+  function toggleMusicMute() {
+    const nextVolume = musicVolume === 0 ? lastMusicVolume : 0;
+    updateMusicVolume(nextVolume);
+    if (nextVolume === 0) {
+      const music = backgroundMusic.current;
+      if (music) {
+        music.muted = true;
+        music.pause();
+      }
+    } else {
+      playMusic(nextVolume);
+    }
+  }
+
+  function toggleEffectsMute() {
+    updateEffectsVolume(effectsVolume === 0 ? lastEffectsVolume : 0);
+  }
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("yahtzee-audio-settings", JSON.stringify(audioSettings));
+    } catch (error) {
+      console.error("Could not save audio settings", error);
+    }
+  }, [audioSettings]);
+
   useEffect(() => {
     const music = backgroundMusic.current;
     if (!music) return;
+    music.volume = musicVolume / 100;
+    music.muted = musicVolume === 0;
+    if (musicVolume === 0) {
+      music.pause();
+    } else if (!musicStarted.current) {
+      musicStarted.current = true;
+      void music.play().catch(() => music.pause());
+    }
+  }, [musicVolume]);
 
-    music.volume = 0.2;
-    void music.play().catch(() => {
-      music.muted = true;
-      setAudioMuted(true);
-    });
-    return () => music.pause();
-  }, []);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    closeSettingsButton.current?.focus();
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSettingsOpen(false);
+        settingsButton.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [settingsOpen]);
+
+  function playMusic(volume = musicVolume) {
+    const music = backgroundMusic.current;
+    if (!music || volume === 0) return;
+    music.muted = false;
+    music.volume = volume / 100;
+    void music.play().catch(() => music.pause());
+  }
+
+  function closeSettings() {
+    setSettingsOpen(false);
+    settingsButton.current?.focus();
+  }
 
   useEffect(() => {
     const previous = previousGame.current;
     const rolledDice = game.rollsLeft < previous.rollsLeft &&
       game.dice.some((die, index) => die.rollId > (previous.dice[index]?.rollId ?? 0));
 
-    if (rolledDice && !audioMuted) {
+    if (rolledDice && effectsVolume > 0) {
       const rollSound = diceRollSound.current ?? new Audio("/audio/dice_roll.mp3");
       diceRollSound.current = rollSound;
+      rollSound.volume = effectsVolume / 100;
       rollSound.currentTime = 0;
-      void rollSound.play().catch(() => setAudioMuted(true));
+      void rollSound.play().catch(() => rollSound.pause());
 
       if (isNewYahtzeeRoll(previous, game)) {
         const yahtzee = yahtzeeSound.current ?? new Audio("/audio/yahtzee.mp3");
         yahtzeeSound.current = yahtzee;
+        yahtzee.volume = effectsVolume / 100;
         yahtzee.currentTime = 0;
-        void yahtzee.play().catch(() => setAudioMuted(true));
+        void yahtzee.play().catch(() => yahtzee.pause());
       }
     }
 
     previousGame.current = game;
-  }, [audioMuted, game]);
-
-  function toggleAudio() {
-    const nextMuted = !audioMuted;
-    setAudioMuted(nextMuted);
-    if (nextMuted) {
-      if (backgroundMusic.current) backgroundMusic.current.muted = true;
-      backgroundMusic.current?.pause();
-      diceRollSound.current?.pause();
-      yahtzeeSound.current?.pause();
-      return;
-    }
-
-    const music = backgroundMusic.current;
-    if (music) {
-      music.muted = false;
-      music.volume = 0.2;
-      void music.play().catch(() => {
-        music.muted = true;
-        setAudioMuted(true);
-      });
-    }
-  }
+  }, [effectsVolume, game]);
 
   return (
     <main className={styles.page}>
-      <audio ref={backgroundMusic} src="/audio/yahtzee_night.mp3" loop preload="auto" muted={audioMuted} aria-hidden="true" />
+      <audio ref={backgroundMusic} src="/audio/yahtzee_night.mp3" loop preload="auto" aria-hidden="true" />
       <YahtzeeCelebration game={game} />
       <div className={`${styles.game} ${children ? styles.multiplayer : ""} ${singlePlayer ? styles.singlePlayer : ""}`}>
         <header className={styles.topbar}>
@@ -122,13 +241,18 @@ export default function GameBoard({
               <strong>{total}</strong>
             </div>
             <button
+              ref={settingsButton}
               type="button"
-              onClick={toggleAudio}
-              aria-label={audioMuted ? "Unmute game audio" : "Mute game audio"}
-              aria-pressed={!audioMuted}
+              onClick={() => {
+                setSettingsOpen(true);
+                playMusic();
+              }}
+              aria-label="Audio settings"
+              aria-haspopup="dialog"
+              aria-expanded={settingsOpen}
               className={`${styles.resetButton} ${styles.audioButton}`}
             >
-              <FontAwesomeIcon icon={audioMuted ? faVolumeXmark : faVolumeHigh} aria-hidden="true" />
+              <FontAwesomeIcon icon={faGear} aria-hidden="true" />
             </button>
             {onReset ? (
               <button type="button" className={styles.resetButton} onClick={onReset}>New game</button>
@@ -206,6 +330,94 @@ export default function GameBoard({
           )}
         </div>
       </div>
+      {settingsOpen && (
+        <section
+          className={styles.settingsOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audio-settings-title"
+        >
+          <header className={styles.settingsHeader}>
+            <Link className={styles.brand} href="/" aria-label="Yahtzee home">
+              <Image className={styles.brandIcon} src="/logo.svg" alt="" width={42} height={42} />
+              <div>
+                <span className={styles.brandCaption}>THE CLASSIC DICE GAME</span>
+                <h1>Yahtzee<span>.</span></h1>
+              </div>
+            </Link>
+            <button
+              ref={closeSettingsButton}
+              type="button"
+              className={`${styles.resetButton} ${styles.settingsClose}`}
+              onClick={closeSettings}
+              aria-label="Close settings"
+            >
+              <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+            </button>
+          </header>
+          <div className={styles.settingsContent}>
+            <p className={styles.eyebrow}>PREFERENCES</p>
+            <h2 id="audio-settings-title">Audio settings</h2>
+            <p className={styles.settingsDescription}>Adjust the music and game sounds to your liking.</p>
+            <div className={styles.volumeControls}>
+              <div className={styles.volumeControl}>
+                <div className={styles.volumeLabel}>
+                  <label htmlFor="music-volume">Music</label>
+                </div>
+                <div className={styles.volumeControlRow}>
+                  <button
+                    type="button"
+                    className={styles.volumeMuteButton}
+                    onClick={toggleMusicMute}
+                    aria-label={musicVolume === 0 ? "Unmute music" : "Mute music"}
+                    aria-pressed={musicVolume === 0}
+                  >
+                    <FontAwesomeIcon icon={musicVolume === 0 ? faVolumeXmark : faVolumeHigh} aria-hidden="true" />
+                  </button>
+                  <input
+                    id="music-volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={musicVolume}
+                    onChange={(event) => {
+                      const volume = Number(event.target.value);
+                      updateMusicVolume(volume);
+                      if (volume > 0) playMusic(volume);
+                    }}
+                  />
+                </div>
+              </div>
+              <div className={styles.volumeControl}>
+                <div className={styles.volumeLabel}>
+                  <label htmlFor="effects-volume">Sound effects</label>
+                </div>
+                <div className={styles.volumeControlRow}>
+                  <button
+                    type="button"
+                    className={styles.volumeMuteButton}
+                    onClick={toggleEffectsMute}
+                    aria-label={effectsVolume === 0 ? "Unmute sound effects" : "Mute sound effects"}
+                    aria-pressed={effectsVolume === 0}
+                  >
+                    <FontAwesomeIcon icon={effectsVolume === 0 ? faVolumeXmark : faVolumeHigh} aria-hidden="true" />
+                  </button>
+                  <input
+                    id="effects-volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={effectsVolume}
+                    onChange={(event) => updateEffectsVolume(Number(event.target.value))}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
