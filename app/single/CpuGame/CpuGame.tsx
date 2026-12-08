@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Dialog from "../../components/Dialog/Dialog";
-import GameBoard from "../../components/GameBoard/GameBoard";
-import MultiplayerScoreTable from "../../components/MultiplayerScoreTable/MultiplayerScoreTable";
-import { categories, isGameOver, newGame, roll, score, scoreOptions, toggleHold, totals, type Category, type Face, type Game } from "../../utils/yahtzee";
-import { chooseCpuCategory, chooseCpuHolds, type CpuDifficulty } from "../../utils/yahtzee-cpu";
+import Dialog from "../../../components/Dialog/Dialog";
+import GameBoard from "../../../components/GameBoard/GameBoard";
+import MultiplayerScoreTable from "../../../components/MultiplayerScoreTable/MultiplayerScoreTable";
+import { categories, isGameOver, newGame, roll, score, scoreOptions, toggleHold, totals, type Category, type Face, type Game } from "../../../utils/yahtzee";
+import { chooseCpuCategory, chooseCpuHolds, type CpuDifficulty } from "../../../utils/yahtzee-cpu";
 import styles from "./CpuGame.module.css";
 
 const faces: Face[] = [1, 2, 3, 4, 5, 6];

@@ -1,4 +1,5 @@
 import type { Category } from "../../utils/yahtzee";
+import styles from "./ScoreSymbol.module.css";
 
 export type SummaryIconKind = "sum" | "bonus" | "yahtzeeBonus";
 
@@ -44,7 +45,7 @@ function CategorySymbol({ category }: { category: Category }) {
   const text = tileText[category];
 
   return (
-    <svg viewBox="0 0 24 24">
+    <svg className={styles.symbol} viewBox="0 0 24 24">
       <rect x="1.5" y="1.5" width="21" height="21" rx="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
       {face !== undefined && pipPositions[face].map(([x, y]) => (
         <circle key={`${x}-${y}`} cx={x + 2} cy={y + 2} r="1.35" fill="currentColor" />
@@ -70,7 +71,7 @@ function CategorySymbol({ category }: { category: Category }) {
 
 function SummarySymbol({ kind }: { kind: SummaryIconKind }) {
   return (
-    <svg viewBox="0 0 24 24">
+    <svg className={styles.symbol} viewBox="0 0 24 24">
       <rect x="1.5" y="1.5" width="21" height="21" rx="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
       {kind === "sum" && (
         <path d="M12 7v10M7 12h10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Dialog from "../../components/Dialog/Dialog";
-import GameBoard from "../../components/GameBoard/GameBoard";
-import { categories, isGameOver, newGame, roll, score, toggleHold, type Face } from "../../utils/yahtzee";
+import Dialog from "../../../components/Dialog/Dialog";
+import GameBoard from "../../../components/GameBoard/GameBoard";
+import { categories, isGameOver, newGame, roll, score, toggleHold, type Face } from "../../../utils/yahtzee";
+import styles from "./SoloGame.module.css";
 
 const faces: Face[] = [1, 2, 3, 4, 5, 6];
 
@@ -27,7 +28,7 @@ export default function SoloGame() {
   }
 
   return (
-    <>
+    <div className={styles.game}>
       <GameBoard
         game={game}
         scoreGame={game}
@@ -56,6 +57,6 @@ export default function SoloGame() {
           </>
         }
       />
-    </>
+    </div>
   );
 }
